@@ -496,11 +496,11 @@ impl QueryVersionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (major_version, remaining) = u32::try_parse(value)?;
+        let (major_version, remaining) = u32::try_parse(original_remaining)?;
         let (minor_version, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(QueryVersionRequest {
@@ -718,11 +718,11 @@ impl<'input> PixmapRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != PIXMAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (pixmap, remaining) = xproto::Pixmap::try_parse(remaining)?;
         let (serial, remaining) = u32::try_parse(remaining)?;
         let (valid, remaining) = xfixes::Region::try_parse(remaining)?;
@@ -870,11 +870,11 @@ impl NotifyMSCRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != NOTIFY_MSC_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (serial, remaining) = u32::try_parse(remaining)?;
         let remaining = remaining.get(4..).ok_or(ParseError::InsufficientData)?;
         let (target_msc, remaining) = u64::try_parse(remaining)?;
@@ -949,11 +949,11 @@ impl SelectInputRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SELECT_INPUT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (eid, remaining) = Event::try_parse(value)?;
+        let (eid, remaining) = Event::try_parse(original_remaining)?;
         let (window, remaining) = xproto::Window::try_parse(remaining)?;
         let (event_mask, remaining) = u32::try_parse(remaining)?;
         let event_mask = event_mask.into();
@@ -1010,11 +1010,11 @@ impl QueryCapabilitiesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_CAPABILITIES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (target, remaining) = u32::try_parse(value)?;
+        let (target, remaining) = u32::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryCapabilitiesRequest {
             target,
@@ -1242,11 +1242,11 @@ impl<'input> PixmapSyncedRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != PIXMAP_SYNCED_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (pixmap, remaining) = xproto::Pixmap::try_parse(remaining)?;
         let (serial, remaining) = u32::try_parse(remaining)?;
         let (valid, remaining) = xfixes::Region::try_parse(remaining)?;

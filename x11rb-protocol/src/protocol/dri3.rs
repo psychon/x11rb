@@ -76,11 +76,11 @@ impl QueryVersionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (major_version, remaining) = u32::try_parse(value)?;
+        let (major_version, remaining) = u32::try_parse(original_remaining)?;
         let (minor_version, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(QueryVersionRequest {
@@ -209,11 +209,11 @@ impl OpenRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != OPEN_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let (provider, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(OpenRequest {
@@ -378,11 +378,11 @@ impl PixmapFromBufferRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request_fd(header: RequestHeader, value: &[u8], fds: &mut Vec<RawFdContainer>) -> Result<Self, ParseError> {
+    pub fn try_parse_request_fd(header: RequestHeader, original_remaining: &[u8], fds: &mut Vec<RawFdContainer>) -> Result<Self, ParseError> {
         if header.minor_opcode != PIXMAP_FROM_BUFFER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (pixmap, remaining) = xproto::Pixmap::try_parse(value)?;
+        let (pixmap, remaining) = xproto::Pixmap::try_parse(original_remaining)?;
         let (drawable, remaining) = xproto::Drawable::try_parse(remaining)?;
         let (size, remaining) = u32::try_parse(remaining)?;
         let (width, remaining) = u16::try_parse(remaining)?;
@@ -451,11 +451,11 @@ impl BufferFromPixmapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != BUFFER_FROM_PIXMAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (pixmap, remaining) = xproto::Pixmap::try_parse(value)?;
+        let (pixmap, remaining) = xproto::Pixmap::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(BufferFromPixmapRequest {
             pixmap,
@@ -624,11 +624,11 @@ impl FenceFromFDRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request_fd(header: RequestHeader, value: &[u8], fds: &mut Vec<RawFdContainer>) -> Result<Self, ParseError> {
+    pub fn try_parse_request_fd(header: RequestHeader, original_remaining: &[u8], fds: &mut Vec<RawFdContainer>) -> Result<Self, ParseError> {
         if header.minor_opcode != FENCE_FROM_FD_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let (fence, remaining) = u32::try_parse(remaining)?;
         let (initially_triggered, remaining) = bool::try_parse(remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
@@ -694,11 +694,11 @@ impl FDFromFenceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != FD_FROM_FENCE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let (fence, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(FDFromFenceRequest {
@@ -842,11 +842,11 @@ impl GetSupportedModifiersRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_SUPPORTED_MODIFIERS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = u32::try_parse(value)?;
+        let (window, remaining) = u32::try_parse(original_remaining)?;
         let (depth, remaining) = u8::try_parse(remaining)?;
         let (bpp, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
@@ -1073,11 +1073,11 @@ impl PixmapFromBuffersRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request_fd(header: RequestHeader, value: &[u8], fds: &mut Vec<RawFdContainer>) -> Result<Self, ParseError> {
+    pub fn try_parse_request_fd(header: RequestHeader, original_remaining: &[u8], fds: &mut Vec<RawFdContainer>) -> Result<Self, ParseError> {
         if header.minor_opcode != PIXMAP_FROM_BUFFERS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (pixmap, remaining) = xproto::Pixmap::try_parse(value)?;
+        let (pixmap, remaining) = xproto::Pixmap::try_parse(original_remaining)?;
         let (window, remaining) = xproto::Window::try_parse(remaining)?;
         let (num_buffers, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
@@ -1165,11 +1165,11 @@ impl BuffersFromPixmapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != BUFFERS_FROM_PIXMAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (pixmap, remaining) = xproto::Pixmap::try_parse(value)?;
+        let (pixmap, remaining) = xproto::Pixmap::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(BuffersFromPixmapRequest {
             pixmap,
@@ -1322,11 +1322,11 @@ impl SetDRMDeviceInUseRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_DRM_DEVICE_IN_USE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (drm_major, remaining) = u32::try_parse(remaining)?;
         let (drm_minor, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -1387,11 +1387,11 @@ impl ImportSyncobjRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request_fd(header: RequestHeader, value: &[u8], fds: &mut Vec<RawFdContainer>) -> Result<Self, ParseError> {
+    pub fn try_parse_request_fd(header: RequestHeader, original_remaining: &[u8], fds: &mut Vec<RawFdContainer>) -> Result<Self, ParseError> {
         if header.minor_opcode != IMPORT_SYNCOBJ_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (syncobj, remaining) = Syncobj::try_parse(value)?;
+        let (syncobj, remaining) = Syncobj::try_parse(original_remaining)?;
         let (drawable, remaining) = xproto::Drawable::try_parse(remaining)?;
         if fds.is_empty() { return Err(ParseError::MissingFileDescriptors) }
         let syncobj_fd = fds.remove(0);
@@ -1448,11 +1448,11 @@ impl FreeSyncobjRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != FREE_SYNCOBJ_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (syncobj, remaining) = Syncobj::try_parse(value)?;
+        let (syncobj, remaining) = Syncobj::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(FreeSyncobjRequest {
             syncobj,

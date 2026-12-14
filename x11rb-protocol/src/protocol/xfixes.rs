@@ -78,11 +78,11 @@ impl QueryVersionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (client_major_version, remaining) = u32::try_parse(value)?;
+        let (client_major_version, remaining) = u32::try_parse(original_remaining)?;
         let (client_minor_version, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(QueryVersionRequest {
@@ -410,11 +410,11 @@ impl ChangeSaveSetRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_SAVE_SET_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (mode, remaining) = u8::try_parse(value)?;
+        let (mode, remaining) = u8::try_parse(original_remaining)?;
         let mode = mode.into();
         let (target, remaining) = u8::try_parse(remaining)?;
         let target = target.into();
@@ -746,11 +746,11 @@ impl SelectSelectionInputRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SELECT_SELECTION_INPUT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (selection, remaining) = xproto::Atom::try_parse(remaining)?;
         let (event_mask, remaining) = u32::try_parse(remaining)?;
         let event_mask = event_mask.into();
@@ -1058,11 +1058,11 @@ impl SelectCursorInputRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SELECT_CURSOR_INPUT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (event_mask, remaining) = u32::try_parse(remaining)?;
         let event_mask = event_mask.into();
         let _ = remaining;
@@ -1110,11 +1110,11 @@ impl GetCursorImageRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_CURSOR_IMAGE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetCursorImageRequest
         )
     }
@@ -1301,11 +1301,11 @@ impl<'input> CreateRegionRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_REGION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (region, remaining) = Region::try_parse(value)?;
+        let (region, remaining) = Region::try_parse(original_remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
         let mut rectangles = Vec::new();
@@ -1379,11 +1379,11 @@ impl CreateRegionFromBitmapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_REGION_FROM_BITMAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (region, remaining) = Region::try_parse(value)?;
+        let (region, remaining) = Region::try_parse(original_remaining)?;
         let (bitmap, remaining) = xproto::Pixmap::try_parse(remaining)?;
         let _ = remaining;
         Ok(CreateRegionFromBitmapRequest {
@@ -1449,11 +1449,11 @@ impl CreateRegionFromWindowRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_REGION_FROM_WINDOW_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (region, remaining) = Region::try_parse(value)?;
+        let (region, remaining) = Region::try_parse(original_remaining)?;
         let (window, remaining) = xproto::Window::try_parse(remaining)?;
         let (kind, remaining) = shape::Kind::try_parse(remaining)?;
         let kind = kind.into();
@@ -1517,11 +1517,11 @@ impl CreateRegionFromGCRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_REGION_FROM_GC_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (region, remaining) = Region::try_parse(value)?;
+        let (region, remaining) = Region::try_parse(original_remaining)?;
         let (gc, remaining) = xproto::Gcontext::try_parse(remaining)?;
         let _ = remaining;
         Ok(CreateRegionFromGCRequest {
@@ -1581,11 +1581,11 @@ impl CreateRegionFromPictureRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_REGION_FROM_PICTURE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (region, remaining) = Region::try_parse(value)?;
+        let (region, remaining) = Region::try_parse(original_remaining)?;
         let (picture, remaining) = render::Picture::try_parse(remaining)?;
         let _ = remaining;
         Ok(CreateRegionFromPictureRequest {
@@ -1639,11 +1639,11 @@ impl DestroyRegionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DESTROY_REGION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (region, remaining) = Region::try_parse(value)?;
+        let (region, remaining) = Region::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroyRegionRequest {
             region,
@@ -1700,11 +1700,11 @@ impl<'input> SetRegionRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_REGION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (region, remaining) = Region::try_parse(value)?;
+        let (region, remaining) = Region::try_parse(original_remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
         let mut rectangles = Vec::new();
@@ -1778,11 +1778,11 @@ impl CopyRegionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != COPY_REGION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (source, remaining) = Region::try_parse(value)?;
+        let (source, remaining) = Region::try_parse(original_remaining)?;
         let (destination, remaining) = Region::try_parse(remaining)?;
         let _ = remaining;
         Ok(CopyRegionRequest {
@@ -1848,11 +1848,11 @@ impl UnionRegionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != UNION_REGION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (source1, remaining) = Region::try_parse(value)?;
+        let (source1, remaining) = Region::try_parse(original_remaining)?;
         let (source2, remaining) = Region::try_parse(remaining)?;
         let (destination, remaining) = Region::try_parse(remaining)?;
         let _ = remaining;
@@ -1920,11 +1920,11 @@ impl IntersectRegionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != INTERSECT_REGION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (source1, remaining) = Region::try_parse(value)?;
+        let (source1, remaining) = Region::try_parse(original_remaining)?;
         let (source2, remaining) = Region::try_parse(remaining)?;
         let (destination, remaining) = Region::try_parse(remaining)?;
         let _ = remaining;
@@ -1992,11 +1992,11 @@ impl SubtractRegionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SUBTRACT_REGION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (source1, remaining) = Region::try_parse(value)?;
+        let (source1, remaining) = Region::try_parse(original_remaining)?;
         let (source2, remaining) = Region::try_parse(remaining)?;
         let (destination, remaining) = Region::try_parse(remaining)?;
         let _ = remaining;
@@ -2068,11 +2068,11 @@ impl InvertRegionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != INVERT_REGION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (source, remaining) = Region::try_parse(value)?;
+        let (source, remaining) = Region::try_parse(original_remaining)?;
         let (bounds, remaining) = xproto::Rectangle::try_parse(remaining)?;
         let (destination, remaining) = Region::try_parse(remaining)?;
         let _ = remaining;
@@ -2136,11 +2136,11 @@ impl TranslateRegionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != TRANSLATE_REGION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (region, remaining) = Region::try_parse(value)?;
+        let (region, remaining) = Region::try_parse(original_remaining)?;
         let (dx, remaining) = i16::try_parse(remaining)?;
         let (dy, remaining) = i16::try_parse(remaining)?;
         let _ = remaining;
@@ -2202,11 +2202,11 @@ impl RegionExtentsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != REGION_EXTENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (source, remaining) = Region::try_parse(value)?;
+        let (source, remaining) = Region::try_parse(original_remaining)?;
         let (destination, remaining) = Region::try_parse(remaining)?;
         let _ = remaining;
         Ok(RegionExtentsRequest {
@@ -2260,11 +2260,11 @@ impl FetchRegionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != FETCH_REGION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (region, remaining) = Region::try_parse(value)?;
+        let (region, remaining) = Region::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(FetchRegionRequest {
             region,
@@ -2397,11 +2397,11 @@ impl SetGCClipRegionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_GC_CLIP_REGION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (gc, remaining) = xproto::Gcontext::try_parse(value)?;
+        let (gc, remaining) = xproto::Gcontext::try_parse(original_remaining)?;
         let (region, remaining) = Region::try_parse(remaining)?;
         let (x_origin, remaining) = i16::try_parse(remaining)?;
         let (y_origin, remaining) = i16::try_parse(remaining)?;
@@ -2479,11 +2479,11 @@ impl SetWindowShapeRegionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_WINDOW_SHAPE_REGION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (dest, remaining) = xproto::Window::try_parse(value)?;
+        let (dest, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (dest_kind, remaining) = shape::Kind::try_parse(remaining)?;
         let dest_kind = dest_kind.into();
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
@@ -2559,11 +2559,11 @@ impl SetPictureClipRegionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_PICTURE_CLIP_REGION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (picture, remaining) = render::Picture::try_parse(value)?;
+        let (picture, remaining) = render::Picture::try_parse(original_remaining)?;
         let (region, remaining) = Region::try_parse(remaining)?;
         let (x_origin, remaining) = i16::try_parse(remaining)?;
         let (y_origin, remaining) = i16::try_parse(remaining)?;
@@ -2631,11 +2631,11 @@ impl<'input> SetCursorNameRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_CURSOR_NAME_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (cursor, remaining) = xproto::Cursor::try_parse(value)?;
+        let (cursor, remaining) = xproto::Cursor::try_parse(original_remaining)?;
         let (nbytes, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, nbytes.try_to_usize()?)?;
@@ -2698,11 +2698,11 @@ impl GetCursorNameRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_CURSOR_NAME_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (cursor, remaining) = xproto::Cursor::try_parse(value)?;
+        let (cursor, remaining) = xproto::Cursor::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetCursorNameRequest {
             cursor,
@@ -2817,11 +2817,11 @@ impl GetCursorImageAndNameRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_CURSOR_IMAGE_AND_NAME_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetCursorImageAndNameRequest
         )
     }
@@ -2972,11 +2972,11 @@ impl ChangeCursorRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_CURSOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (source, remaining) = xproto::Cursor::try_parse(value)?;
+        let (source, remaining) = xproto::Cursor::try_parse(original_remaining)?;
         let (destination, remaining) = xproto::Cursor::try_parse(remaining)?;
         let _ = remaining;
         Ok(ChangeCursorRequest {
@@ -3040,11 +3040,11 @@ impl<'input> ChangeCursorByNameRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_CURSOR_BY_NAME_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (src, remaining) = xproto::Cursor::try_parse(value)?;
+        let (src, remaining) = xproto::Cursor::try_parse(original_remaining)?;
         let (nbytes, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, nbytes.try_to_usize()?)?;
@@ -3129,11 +3129,11 @@ impl ExpandRegionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != EXPAND_REGION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (source, remaining) = Region::try_parse(value)?;
+        let (source, remaining) = Region::try_parse(original_remaining)?;
         let (destination, remaining) = Region::try_parse(remaining)?;
         let (left, remaining) = u16::try_parse(remaining)?;
         let (right, remaining) = u16::try_parse(remaining)?;
@@ -3195,11 +3195,11 @@ impl HideCursorRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != HIDE_CURSOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(HideCursorRequest {
             window,
@@ -3251,11 +3251,11 @@ impl ShowCursorRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SHOW_CURSOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(ShowCursorRequest {
             window,
@@ -3400,11 +3400,11 @@ impl<'input> CreatePointerBarrierRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_POINTER_BARRIER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (barrier, remaining) = Barrier::try_parse(value)?;
+        let (barrier, remaining) = Barrier::try_parse(original_remaining)?;
         let (window, remaining) = xproto::Window::try_parse(remaining)?;
         let (x1, remaining) = u16::try_parse(remaining)?;
         let (y1, remaining) = u16::try_parse(remaining)?;
@@ -3486,11 +3486,11 @@ impl DeletePointerBarrierRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DELETE_POINTER_BARRIER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (barrier, remaining) = Barrier::try_parse(value)?;
+        let (barrier, remaining) = Barrier::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DeletePointerBarrierRequest {
             barrier,
@@ -3603,11 +3603,11 @@ impl SetClientDisconnectModeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_CLIENT_DISCONNECT_MODE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (disconnect_mode, remaining) = u32::try_parse(value)?;
+        let (disconnect_mode, remaining) = u32::try_parse(original_remaining)?;
         let disconnect_mode = disconnect_mode.into();
         let _ = remaining;
         Ok(SetClientDisconnectModeRequest {
@@ -3653,11 +3653,11 @@ impl GetClientDisconnectModeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_CLIENT_DISCONNECT_MODE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetClientDisconnectModeRequest
         )
     }

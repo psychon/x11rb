@@ -922,7 +922,10 @@ impl<'ns, 'c> NamespaceGenerator<'ns, 'c> {
         outln!(out, "");
     }
 
-    fn emit_let_value_for_dynamic_align(fields: &[xcbdefs::FieldDef], out: &mut Output) {
+    fn emit_let_original_remaining_for_dynamic_align(
+        fields: &[xcbdefs::FieldDef],
+        out: &mut Output,
+    ) {
         // If there is any dynamic padding, remember the original position
         // to calculate the alignment.
         let has_dynamic_pad = fields.iter().any(|field| match field {
@@ -933,7 +936,7 @@ impl<'ns, 'c> NamespaceGenerator<'ns, 'c> {
             _ => false,
         });
         if has_dynamic_pad {
-            outln!(out, "let value = remaining;");
+            outln!(out, "let original_remaining = remaining;");
         }
     }
 

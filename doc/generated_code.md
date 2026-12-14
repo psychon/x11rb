@@ -784,14 +784,14 @@ impl NoOperationRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != NO_OPERATION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(NoOperationRequest
         )
     }
@@ -868,14 +868,14 @@ impl GetInputFocusRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_INPUT_FOCUS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetInputFocusRequest
         )
     }
@@ -1208,14 +1208,14 @@ impl<'input> CreateWindowRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CREATE_WINDOW_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (depth, remaining) = u8::try_parse(remaining)?;
         let _ = remaining;
-        let (wid, remaining) = Window::try_parse(value)?;
+        let (wid, remaining) = Window::try_parse(original_remaining)?;
         let (parent, remaining) = Window::try_parse(remaining)?;
         let (x, remaining) = i16::try_parse(remaining)?;
         let (y, remaining) = i16::try_parse(remaining)?;

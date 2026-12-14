@@ -345,11 +345,11 @@ impl QueryVersionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (major_version, remaining) = u32::try_parse(value)?;
+        let (major_version, remaining) = u32::try_parse(original_remaining)?;
         let (minor_version, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(QueryVersionRequest {
@@ -478,11 +478,11 @@ impl ConnectRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CONNECT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (driver_type, remaining) = u32::try_parse(remaining)?;
         let driver_type = driver_type.into();
         let _ = remaining;
@@ -635,11 +635,11 @@ impl AuthenticateRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != AUTHENTICATE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (magic, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(AuthenticateRequest {
@@ -754,11 +754,11 @@ impl CreateDrawableRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_DRAWABLE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(CreateDrawableRequest {
             drawable,
@@ -810,11 +810,11 @@ impl DestroyDrawableRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DESTROY_DRAWABLE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroyDrawableRequest {
             drawable,
@@ -877,11 +877,11 @@ impl<'input> GetBuffersRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_BUFFERS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let (count, remaining) = u32::try_parse(remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
@@ -1042,11 +1042,11 @@ impl CopyRegionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != COPY_REGION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let (region, remaining) = u32::try_parse(remaining)?;
         let (dest, remaining) = u32::try_parse(remaining)?;
         let (src, remaining) = u32::try_parse(remaining)?;
@@ -1168,11 +1168,11 @@ impl<'input> GetBuffersWithFormatRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_BUFFERS_WITH_FORMAT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let (count, remaining) = u32::try_parse(remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
@@ -1351,11 +1351,11 @@ impl SwapBuffersRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SWAP_BUFFERS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let (target_msc_hi, remaining) = u32::try_parse(remaining)?;
         let (target_msc_lo, remaining) = u32::try_parse(remaining)?;
         let (divisor_hi, remaining) = u32::try_parse(remaining)?;
@@ -1488,11 +1488,11 @@ impl GetMSCRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_MSC_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetMSCRequest {
             drawable,
@@ -1681,11 +1681,11 @@ impl WaitMSCRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != WAIT_MSC_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let (target_msc_hi, remaining) = u32::try_parse(remaining)?;
         let (target_msc_lo, remaining) = u32::try_parse(remaining)?;
         let (divisor_hi, remaining) = u32::try_parse(remaining)?;
@@ -1862,11 +1862,11 @@ impl WaitSBCRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != WAIT_SBC_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let (target_sbc_hi, remaining) = u32::try_parse(remaining)?;
         let (target_sbc_lo, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -2029,11 +2029,11 @@ impl SwapIntervalRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SWAP_INTERVAL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let (interval, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(SwapIntervalRequest {
@@ -2093,11 +2093,11 @@ impl GetParamRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_PARAM_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let (param, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetParamRequest {

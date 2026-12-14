@@ -150,11 +150,11 @@ impl QueryVersionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(QueryVersionRequest
         )
     }
@@ -273,11 +273,11 @@ impl ListSurfaceTypesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != LIST_SURFACE_TYPES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port_id, remaining) = xv::Port::try_parse(value)?;
+        let (port_id, remaining) = xv::Port::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(ListSurfaceTypesRequest {
             port_id,
@@ -421,11 +421,11 @@ impl CreateContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_id, remaining) = Context::try_parse(value)?;
+        let (context_id, remaining) = Context::try_parse(original_remaining)?;
         let (port_id, remaining) = xv::Port::try_parse(remaining)?;
         let (surface_id, remaining) = Surface::try_parse(remaining)?;
         let (width, remaining) = u16::try_parse(remaining)?;
@@ -559,11 +559,11 @@ impl DestroyContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DESTROY_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_id, remaining) = Context::try_parse(value)?;
+        let (context_id, remaining) = Context::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroyContextRequest {
             context_id,
@@ -621,11 +621,11 @@ impl CreateSurfaceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_SURFACE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (surface_id, remaining) = Surface::try_parse(value)?;
+        let (surface_id, remaining) = Surface::try_parse(original_remaining)?;
         let (context_id, remaining) = Context::try_parse(remaining)?;
         let _ = remaining;
         Ok(CreateSurfaceRequest {
@@ -742,11 +742,11 @@ impl DestroySurfaceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DESTROY_SURFACE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (surface_id, remaining) = Surface::try_parse(value)?;
+        let (surface_id, remaining) = Surface::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroySurfaceRequest {
             surface_id,
@@ -818,11 +818,11 @@ impl CreateSubpictureRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_SUBPICTURE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (subpicture_id, remaining) = Subpicture::try_parse(value)?;
+        let (subpicture_id, remaining) = Subpicture::try_parse(original_remaining)?;
         let (context, remaining) = Context::try_parse(remaining)?;
         let (xvimage_id, remaining) = u32::try_parse(remaining)?;
         let (width, remaining) = u16::try_parse(remaining)?;
@@ -960,11 +960,11 @@ impl DestroySubpictureRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DESTROY_SUBPICTURE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (subpicture_id, remaining) = Subpicture::try_parse(value)?;
+        let (subpicture_id, remaining) = Subpicture::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroySubpictureRequest {
             subpicture_id,
@@ -1022,11 +1022,11 @@ impl ListSubpictureTypesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != LIST_SUBPICTURE_TYPES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port_id, remaining) = xv::Port::try_parse(value)?;
+        let (port_id, remaining) = xv::Port::try_parse(original_remaining)?;
         let (surface_id, remaining) = Surface::try_parse(remaining)?;
         let _ = remaining;
         Ok(ListSubpictureTypesRequest {

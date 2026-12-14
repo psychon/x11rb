@@ -70,11 +70,11 @@ impl QueryVersionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (client_major, remaining) = u8::try_parse(value)?;
+        let (client_major, remaining) = u8::try_parse(original_remaining)?;
         let (client_minor, remaining) = u8::try_parse(remaining)?;
         let _ = remaining;
         Ok(QueryVersionRequest {
@@ -197,11 +197,11 @@ impl<'input> SetDeviceCreateContextRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_DEVICE_CREATE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_len, remaining) = u32::try_parse(value)?;
+        let (context_len, remaining) = u32::try_parse(original_remaining)?;
         let (context, remaining) = crate::x11_utils::parse_u8_list(remaining, context_len.try_to_usize()?)?;
         let _ = remaining;
         Ok(SetDeviceCreateContextRequest {
@@ -253,11 +253,11 @@ impl GetDeviceCreateContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_DEVICE_CREATE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetDeviceCreateContextRequest
         )
     }
@@ -384,11 +384,11 @@ impl<'input> SetDeviceContextRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_DEVICE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device, remaining) = u32::try_parse(value)?;
+        let (device, remaining) = u32::try_parse(original_remaining)?;
         let (context_len, remaining) = u32::try_parse(remaining)?;
         let (context, remaining) = crate::x11_utils::parse_u8_list(remaining, context_len.try_to_usize()?)?;
         let _ = remaining;
@@ -450,11 +450,11 @@ impl GetDeviceContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_DEVICE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device, remaining) = u32::try_parse(value)?;
+        let (device, remaining) = u32::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetDeviceContextRequest {
             device,
@@ -577,11 +577,11 @@ impl<'input> SetWindowCreateContextRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_WINDOW_CREATE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_len, remaining) = u32::try_parse(value)?;
+        let (context_len, remaining) = u32::try_parse(original_remaining)?;
         let (context, remaining) = crate::x11_utils::parse_u8_list(remaining, context_len.try_to_usize()?)?;
         let _ = remaining;
         Ok(SetWindowCreateContextRequest {
@@ -633,11 +633,11 @@ impl GetWindowCreateContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_WINDOW_CREATE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetWindowCreateContextRequest
         )
     }
@@ -754,11 +754,11 @@ impl GetWindowContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_WINDOW_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetWindowContextRequest {
             window,
@@ -856,20 +856,20 @@ pub struct ListItem {
 impl_debug_if_no_extra_traits!(ListItem, "ListItem");
 impl TryParse for ListItem {
     fn try_parse(remaining: &[u8]) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (name, remaining) = xproto::Atom::try_parse(remaining)?;
         let (object_context_len, remaining) = u32::try_parse(remaining)?;
         let (data_context_len, remaining) = u32::try_parse(remaining)?;
         let (object_context, remaining) = crate::x11_utils::parse_u8_list(remaining, object_context_len.try_to_usize()?)?;
         let object_context = object_context.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (data_context, remaining) = crate::x11_utils::parse_u8_list(remaining, data_context_len.try_to_usize()?)?;
         let data_context = data_context.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let result = ListItem { name, object_context, data_context };
@@ -961,11 +961,11 @@ impl<'input> SetPropertyCreateContextRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_PROPERTY_CREATE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_len, remaining) = u32::try_parse(value)?;
+        let (context_len, remaining) = u32::try_parse(original_remaining)?;
         let (context, remaining) = crate::x11_utils::parse_u8_list(remaining, context_len.try_to_usize()?)?;
         let _ = remaining;
         Ok(SetPropertyCreateContextRequest {
@@ -1017,11 +1017,11 @@ impl GetPropertyCreateContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_PROPERTY_CREATE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetPropertyCreateContextRequest
         )
     }
@@ -1142,11 +1142,11 @@ impl<'input> SetPropertyUseContextRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_PROPERTY_USE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_len, remaining) = u32::try_parse(value)?;
+        let (context_len, remaining) = u32::try_parse(original_remaining)?;
         let (context, remaining) = crate::x11_utils::parse_u8_list(remaining, context_len.try_to_usize()?)?;
         let _ = remaining;
         Ok(SetPropertyUseContextRequest {
@@ -1198,11 +1198,11 @@ impl GetPropertyUseContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_PROPERTY_USE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetPropertyUseContextRequest
         )
     }
@@ -1325,11 +1325,11 @@ impl GetPropertyContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_PROPERTY_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (property, remaining) = xproto::Atom::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetPropertyContextRequest {
@@ -1456,11 +1456,11 @@ impl GetPropertyDataContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_PROPERTY_DATA_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (property, remaining) = xproto::Atom::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetPropertyDataContextRequest {
@@ -1581,11 +1581,11 @@ impl ListPropertiesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != LIST_PROPERTIES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(ListPropertiesRequest {
             window,
@@ -1707,11 +1707,11 @@ impl<'input> SetSelectionCreateContextRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_SELECTION_CREATE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_len, remaining) = u32::try_parse(value)?;
+        let (context_len, remaining) = u32::try_parse(original_remaining)?;
         let (context, remaining) = crate::x11_utils::parse_u8_list(remaining, context_len.try_to_usize()?)?;
         let _ = remaining;
         Ok(SetSelectionCreateContextRequest {
@@ -1763,11 +1763,11 @@ impl GetSelectionCreateContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_SELECTION_CREATE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetSelectionCreateContextRequest
         )
     }
@@ -1888,11 +1888,11 @@ impl<'input> SetSelectionUseContextRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_SELECTION_USE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_len, remaining) = u32::try_parse(value)?;
+        let (context_len, remaining) = u32::try_parse(original_remaining)?;
         let (context, remaining) = crate::x11_utils::parse_u8_list(remaining, context_len.try_to_usize()?)?;
         let _ = remaining;
         Ok(SetSelectionUseContextRequest {
@@ -1944,11 +1944,11 @@ impl GetSelectionUseContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_SELECTION_USE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetSelectionUseContextRequest
         )
     }
@@ -2065,11 +2065,11 @@ impl GetSelectionContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_SELECTION_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (selection, remaining) = xproto::Atom::try_parse(value)?;
+        let (selection, remaining) = xproto::Atom::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetSelectionContextRequest {
             selection,
@@ -2188,11 +2188,11 @@ impl GetSelectionDataContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_SELECTION_DATA_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (selection, remaining) = xproto::Atom::try_parse(value)?;
+        let (selection, remaining) = xproto::Atom::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetSelectionDataContextRequest {
             selection,
@@ -2304,11 +2304,11 @@ impl ListSelectionsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != LIST_SELECTIONS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(ListSelectionsRequest
         )
     }
@@ -2424,11 +2424,11 @@ impl GetClientContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_CLIENT_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (resource, remaining) = u32::try_parse(value)?;
+        let (resource, remaining) = u32::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetClientContextRequest {
             resource,

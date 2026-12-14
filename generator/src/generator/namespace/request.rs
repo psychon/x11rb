@@ -920,14 +920,14 @@ fn emit_request_struct(
         if gathered.has_fds() {
             outln!(
                 out,
-                "pub fn try_parse_request_fd(header: RequestHeader, value: &{lifetime}[u8], \
+                "pub fn try_parse_request_fd(header: RequestHeader, original_remaining: &{lifetime}[u8], \
                  fds: &mut Vec<RawFdContainer>) -> Result<Self, ParseError> {{",
                 lifetime = parse_lifetime_block,
             );
         } else {
             outln!(
                 out,
-                "pub fn try_parse_request(header: RequestHeader, value: &{lifetime}[u8]) -> \
+                "pub fn try_parse_request(header: RequestHeader, original_remaining: &{lifetime}[u8]) -> \
                  Result<Self, ParseError> {{",
                 lifetime = parse_lifetime_block,
             );
@@ -975,7 +975,7 @@ fn emit_request_struct(
                     "remaining"
                 } else if is_first_body_field {
                     is_first_body_field = false;
-                    "value"
+                    "original_remaining"
                 } else {
                     "remaining"
                 };
@@ -1005,7 +1005,7 @@ fn emit_request_struct(
             if !is_first_body_field {
                 outln!(out, "let _ = remaining;");
             } else {
-                outln!(out, "let _ = value;");
+                outln!(out, "let _ = original_remaining;");
             }
 
             // If this is QueryTextExtents we need special handling for odd_length.

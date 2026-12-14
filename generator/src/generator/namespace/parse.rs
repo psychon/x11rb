@@ -21,7 +21,7 @@ pub(super) fn emit_field_parse(
                     outln!(out, "// Align offset to multiple of {}", align);
                     outln!(
                         out,
-                        "let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;",
+                        "let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;",
                     );
                     outln!(
                         out,

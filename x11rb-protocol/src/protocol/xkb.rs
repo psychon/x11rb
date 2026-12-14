@@ -3662,13 +3662,13 @@ pub struct Listing {
 impl_debug_if_no_extra_traits!(Listing, "Listing");
 impl TryParse for Listing {
     fn try_parse(remaining: &[u8]) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (flags, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u16::try_parse(remaining)?;
         let (string, remaining) = crate::x11_utils::parse_u8_list(remaining, length.try_to_usize()?)?;
         let string = string.to_vec();
         // Align offset to multiple of 2
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (2 - (offset % 2)) % 2;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let result = Listing { flags, string };
@@ -5932,11 +5932,11 @@ impl UseExtensionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != USE_EXTENSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (wanted_major, remaining) = u16::try_parse(value)?;
+        let (wanted_major, remaining) = u16::try_parse(original_remaining)?;
         let (wanted_minor, remaining) = u16::try_parse(remaining)?;
         let _ = remaining;
         Ok(UseExtensionRequest {
@@ -6756,11 +6756,11 @@ impl<'input> SelectEventsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SELECT_EVENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let (affect_which, remaining) = u16::try_parse(remaining)?;
         let (clear, remaining) = u16::try_parse(remaining)?;
         let clear = clear.into();
@@ -6876,11 +6876,11 @@ impl BellRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != BELL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let (bell_class, remaining) = BellClassSpec::try_parse(remaining)?;
         let (bell_id, remaining) = IDSpec::try_parse(remaining)?;
         let (percent, remaining) = i8::try_parse(remaining)?;
@@ -6952,11 +6952,11 @@ impl GetStateRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_STATE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
         Ok(GetStateRequest {
@@ -7182,11 +7182,11 @@ impl LatchLockStateRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != LATCH_LOCK_STATE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let (affect_mod_locks, remaining) = u8::try_parse(remaining)?;
         let affect_mod_locks = affect_mod_locks.into();
         let (mod_locks, remaining) = u8::try_parse(remaining)?;
@@ -7258,11 +7258,11 @@ impl GetControlsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_CONTROLS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
         Ok(GetControlsRequest {
@@ -7691,11 +7691,11 @@ impl<'input> SetControlsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_CONTROLS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let (affect_internal_real_mods, remaining) = u8::try_parse(remaining)?;
         let affect_internal_real_mods = affect_internal_real_mods.into();
         let (internal_real_mods, remaining) = u8::try_parse(remaining)?;
@@ -7911,11 +7911,11 @@ impl GetMapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_MAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let (full, remaining) = u16::try_parse(remaining)?;
         let full = full.into();
         let (partial, remaining) = u16::try_parse(remaining)?;
@@ -7984,11 +7984,11 @@ pub struct GetMapMapKeyActions {
 impl_debug_if_no_extra_traits!(GetMapMapKeyActions, "GetMapMapKeyActions");
 impl GetMapMapKeyActions {
     pub fn try_parse(remaining: &[u8], n_key_actions: u8, total_actions: u16) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (acts_rtrn_count, remaining) = crate::x11_utils::parse_u8_list(remaining, n_key_actions.try_to_usize()?)?;
         let acts_rtrn_count = acts_rtrn_count.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (acts_rtrn_acts, remaining) = crate::x11_utils::parse_list::<Action>(remaining, total_actions.try_to_usize()?)?;
@@ -8063,7 +8063,7 @@ impl GetMapMap {
         };
         let vmods_rtrn = if switch_expr & u16::from(MapPart::VIRTUAL_MODS) != 0 {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let mut remaining = remaining;
             let list_length = u32::from(virtual_mods).count_ones().try_to_usize()?;
             let mut vmods_rtrn = Vec::with_capacity(list_length);
@@ -8074,7 +8074,7 @@ impl GetMapMap {
                 vmods_rtrn.push(v);
             }
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -8084,10 +8084,10 @@ impl GetMapMap {
         };
         let explicit_rtrn = if switch_expr & u16::from(MapPart::EXPLICIT_COMPONENTS) != 0 {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let (explicit_rtrn, remaining) = crate::x11_utils::parse_list::<SetExplicit>(remaining, total_key_explicit.try_to_usize()?)?;
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -8097,10 +8097,10 @@ impl GetMapMap {
         };
         let modmap_rtrn = if switch_expr & u16::from(MapPart::MODIFIER_MAP) != 0 {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let (modmap_rtrn, remaining) = crate::x11_utils::parse_list::<KeyModMap>(remaining, total_mod_map_keys.try_to_usize()?)?;
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -8334,11 +8334,11 @@ pub struct SetMapAuxKeyActions {
 impl_debug_if_no_extra_traits!(SetMapAuxKeyActions, "SetMapAuxKeyActions");
 impl SetMapAuxKeyActions {
     pub fn try_parse(remaining: &[u8], n_key_actions: u8, total_actions: u16) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (actions_count, remaining) = crate::x11_utils::parse_u8_list(remaining, n_key_actions.try_to_usize()?)?;
         let actions_count = actions_count.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (actions, remaining) = crate::x11_utils::parse_list::<Action>(remaining, total_actions.try_to_usize()?)?;
@@ -8414,11 +8414,11 @@ impl SetMapAux {
         };
         let vmods = if switch_expr & u16::from(MapPart::VIRTUAL_MODS) != 0 {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let (vmods, remaining) = crate::x11_utils::parse_u8_list(remaining, u32::from(virtual_mods).count_ones().try_to_usize()?)?;
             let vmods = vmods.to_vec();
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -8428,10 +8428,10 @@ impl SetMapAux {
         };
         let explicit = if switch_expr & u16::from(MapPart::EXPLICIT_COMPONENTS) != 0 {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let (explicit, remaining) = crate::x11_utils::parse_list::<SetExplicit>(remaining, total_key_explicit.try_to_usize()?)?;
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -8441,10 +8441,10 @@ impl SetMapAux {
         };
         let modmap = if switch_expr & u16::from(MapPart::MODIFIER_MAP) != 0 {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let (modmap, remaining) = crate::x11_utils::parse_list::<KeyModMap>(remaining, total_mod_map_keys.try_to_usize()?)?;
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -8709,11 +8709,11 @@ impl<'input> SetMapRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_MAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let (present, remaining) = u16::try_parse(remaining)?;
         let (flags, remaining) = u16::try_parse(remaining)?;
         let flags = flags.into();
@@ -8861,11 +8861,11 @@ impl GetCompatMapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_COMPAT_MAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let (groups, remaining) = u8::try_parse(remaining)?;
         let groups = groups.into();
         let (get_all_si, remaining) = bool::try_parse(remaining)?;
@@ -9036,11 +9036,11 @@ impl<'input> SetCompatMapRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_COMPAT_MAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let (recompute_actions, remaining) = bool::try_parse(remaining)?;
         let (truncate_si, remaining) = bool::try_parse(remaining)?;
@@ -9120,11 +9120,11 @@ impl GetIndicatorStateRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_INDICATOR_STATE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
         Ok(GetIndicatorStateRequest {
@@ -9268,11 +9268,11 @@ impl GetIndicatorMapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_INDICATOR_MAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (which, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -9398,11 +9398,11 @@ impl<'input> SetIndicatorMapRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_INDICATOR_MAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (which, remaining) = u32::try_parse(remaining)?;
         let (maps, remaining) = crate::x11_utils::parse_list::<IndicatorMap>(remaining, u32::from(which).count_ones().try_to_usize()?)?;
@@ -9481,11 +9481,11 @@ impl GetNamedIndicatorRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_NAMED_INDICATOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let (led_class, remaining) = LedClassSpec::try_parse(remaining)?;
         let led_class = led_class.into();
         let (led_id, remaining) = IDSpec::try_parse(remaining)?;
@@ -9742,11 +9742,11 @@ impl SetNamedIndicatorRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_NAMED_INDICATOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let (led_class, remaining) = LedClassSpec::try_parse(remaining)?;
         let led_class = led_class.into();
         let (led_id, remaining) = IDSpec::try_parse(remaining)?;
@@ -9842,11 +9842,11 @@ impl GetNamesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_NAMES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (which, remaining) = u32::try_parse(remaining)?;
         let which = which.into();
@@ -9881,11 +9881,11 @@ pub struct GetNamesValueListKTLevelNames {
 impl_debug_if_no_extra_traits!(GetNamesValueListKTLevelNames, "GetNamesValueListKTLevelNames");
 impl GetNamesValueListKTLevelNames {
     pub fn try_parse(remaining: &[u8], n_types: u8) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (n_levels_per_type, remaining) = crate::x11_utils::parse_u8_list(remaining, n_types.try_to_usize()?)?;
         let n_levels_per_type = n_levels_per_type.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (kt_level_names, remaining) = crate::x11_utils::parse_list::<xproto::Atom>(remaining, n_levels_per_type.iter().try_fold(0u32, |acc, x| acc.checked_add(u32::from(*x)).ok_or(ParseError::InvalidExpression))?.try_to_usize()?)?;
@@ -10253,11 +10253,11 @@ pub struct SetNamesAuxKTLevelNames {
 impl_debug_if_no_extra_traits!(SetNamesAuxKTLevelNames, "SetNamesAuxKTLevelNames");
 impl SetNamesAuxKTLevelNames {
     pub fn try_parse(remaining: &[u8], n_types: u8) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (n_levels_per_type, remaining) = crate::x11_utils::parse_u8_list(remaining, n_types.try_to_usize()?)?;
         let n_levels_per_type = n_levels_per_type.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (kt_level_names, remaining) = crate::x11_utils::parse_list::<xproto::Atom>(remaining, n_levels_per_type.iter().try_fold(0u32, |acc, x| acc.checked_add(u32::from(*x)).ok_or(ParseError::InvalidExpression))?.try_to_usize()?)?;
@@ -10703,11 +10703,11 @@ impl<'input> SetNamesRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_NAMES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let (virtual_mods, remaining) = u16::try_parse(remaining)?;
         let virtual_mods = virtual_mods.into();
         let (which, remaining) = u32::try_parse(remaining)?;
@@ -10838,11 +10838,11 @@ impl PerClientFlagsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != PER_CLIENT_FLAGS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (change, remaining) = u32::try_parse(remaining)?;
         let change = change.into();
@@ -11013,11 +11013,11 @@ impl ListComponentsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != LIST_COMPONENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let (max_names, remaining) = u16::try_parse(remaining)?;
         let _ = remaining;
         Ok(ListComponentsRequest {
@@ -11246,11 +11246,11 @@ impl GetKbdByNameRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_KBD_BY_NAME_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let (need, remaining) = u16::try_parse(remaining)?;
         let need = need.into();
         let (want, remaining) = u16::try_parse(remaining)?;
@@ -11290,11 +11290,11 @@ pub struct GetKbdByNameRepliesTypesMapKeyActions {
 impl_debug_if_no_extra_traits!(GetKbdByNameRepliesTypesMapKeyActions, "GetKbdByNameRepliesTypesMapKeyActions");
 impl GetKbdByNameRepliesTypesMapKeyActions {
     pub fn try_parse(remaining: &[u8], n_key_actions: u8, total_actions: u16) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (acts_rtrn_count, remaining) = crate::x11_utils::parse_u8_list(remaining, n_key_actions.try_to_usize()?)?;
         let acts_rtrn_count = acts_rtrn_count.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (acts_rtrn_acts, remaining) = crate::x11_utils::parse_list::<Action>(remaining, total_actions.try_to_usize()?)?;
@@ -11369,7 +11369,7 @@ impl GetKbdByNameRepliesTypesMap {
         };
         let vmods_rtrn = if switch_expr & u16::from(MapPart::VIRTUAL_MODS) != 0 {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let mut remaining = remaining;
             let list_length = u32::from(virtual_mods).count_ones().try_to_usize()?;
             let mut vmods_rtrn = Vec::with_capacity(list_length);
@@ -11380,7 +11380,7 @@ impl GetKbdByNameRepliesTypesMap {
                 vmods_rtrn.push(v);
             }
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -11390,10 +11390,10 @@ impl GetKbdByNameRepliesTypesMap {
         };
         let explicit_rtrn = if switch_expr & u16::from(MapPart::EXPLICIT_COMPONENTS) != 0 {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let (explicit_rtrn, remaining) = crate::x11_utils::parse_list::<SetExplicit>(remaining, total_key_explicit.try_to_usize()?)?;
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -11403,10 +11403,10 @@ impl GetKbdByNameRepliesTypesMap {
         };
         let modmap_rtrn = if switch_expr & u16::from(MapPart::MODIFIER_MAP) != 0 {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let (modmap_rtrn, remaining) = crate::x11_utils::parse_list::<KeyModMap>(remaining, total_mod_map_keys.try_to_usize()?)?;
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -11770,11 +11770,11 @@ pub struct GetKbdByNameRepliesKeyNamesValueListKTLevelNames {
 impl_debug_if_no_extra_traits!(GetKbdByNameRepliesKeyNamesValueListKTLevelNames, "GetKbdByNameRepliesKeyNamesValueListKTLevelNames");
 impl GetKbdByNameRepliesKeyNamesValueListKTLevelNames {
     pub fn try_parse(remaining: &[u8], n_types: u8) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (n_levels_per_type, remaining) = crate::x11_utils::parse_u8_list(remaining, n_types.try_to_usize()?)?;
         let n_levels_per_type = n_levels_per_type.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (kt_level_names, remaining) = crate::x11_utils::parse_list::<xproto::Atom>(remaining, n_levels_per_type.iter().try_fold(0u32, |acc, x| acc.checked_add(u32::from(*x)).ok_or(ParseError::InvalidExpression))?.try_to_usize()?)?;
@@ -12402,11 +12402,11 @@ impl GetDeviceInfoRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_DEVICE_INFO_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let (wanted, remaining) = u16::try_parse(remaining)?;
         let wanted = wanted.into();
         let (all_buttons, remaining) = bool::try_parse(remaining)?;
@@ -12468,7 +12468,7 @@ impl_debug_if_no_extra_traits!(GetDeviceInfoReply, "GetDeviceInfoReply");
 impl TryParse for GetDeviceInfoReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
-        let value = remaining;
+        let original_remaining = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let (device_id, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -12491,7 +12491,7 @@ impl TryParse for GetDeviceInfoReply {
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, name_len.try_to_usize()?)?;
         let name = name.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (btn_actions, remaining) = crate::x11_utils::parse_list::<Action>(remaining, n_btns_rtrn.try_to_usize()?)?;
@@ -12641,11 +12641,11 @@ impl<'input> SetDeviceInfoRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_DEVICE_INFO_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_spec, remaining) = DeviceSpec::try_parse(value)?;
+        let (device_spec, remaining) = DeviceSpec::try_parse(original_remaining)?;
         let (first_btn, remaining) = u8::try_parse(remaining)?;
         let (n_btns, remaining) = u8::try_parse(remaining)?;
         let (change, remaining) = u16::try_parse(remaining)?;
@@ -12746,11 +12746,11 @@ impl<'input> SetDebuggingFlagsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_DEBUGGING_FLAGS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (msg_length, remaining) = u16::try_parse(value)?;
+        let (msg_length, remaining) = u16::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (affect_flags, remaining) = u32::try_parse(remaining)?;
         let (flags, remaining) = u32::try_parse(remaining)?;

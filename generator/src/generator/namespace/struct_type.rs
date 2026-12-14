@@ -114,7 +114,7 @@ pub(super) fn emit_struct_type(
             if !matches!(parse_size_constraint, StructSizeConstraint::None) {
                 outln!(out, "let remaining = initial_value;");
             }
-            NamespaceGenerator::emit_let_value_for_dynamic_align(fields, out);
+            NamespaceGenerator::emit_let_original_remaining_for_dynamic_align(fields, out);
             for field in fields.iter() {
                 parse::emit_field_parse(
                     generator,

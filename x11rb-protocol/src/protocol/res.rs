@@ -431,11 +431,11 @@ impl QueryVersionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (client_major, remaining) = u8::try_parse(value)?;
+        let (client_major, remaining) = u8::try_parse(original_remaining)?;
         let (client_minor, remaining) = u8::try_parse(remaining)?;
         let _ = remaining;
         Ok(QueryVersionRequest {
@@ -547,11 +547,11 @@ impl QueryClientsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_CLIENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(QueryClientsRequest
         )
     }
@@ -667,11 +667,11 @@ impl QueryClientResourcesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_CLIENT_RESOURCES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (xid, remaining) = u32::try_parse(value)?;
+        let (xid, remaining) = u32::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryClientResourcesRequest {
             xid,
@@ -789,11 +789,11 @@ impl QueryClientPixmapBytesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_CLIENT_PIXMAP_BYTES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (xid, remaining) = u32::try_parse(value)?;
+        let (xid, remaining) = u32::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryClientPixmapBytesRequest {
             xid,
@@ -919,11 +919,11 @@ impl<'input> QueryClientIdsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_CLIENT_IDS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (num_specs, remaining) = u32::try_parse(value)?;
+        let (num_specs, remaining) = u32::try_parse(original_remaining)?;
         let (specs, remaining) = crate::x11_utils::parse_list::<ClientIdSpec>(remaining, num_specs.try_to_usize()?)?;
         let _ = remaining;
         Ok(QueryClientIdsRequest {
@@ -1059,11 +1059,11 @@ impl<'input> QueryResourceBytesRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_RESOURCE_BYTES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (client, remaining) = u32::try_parse(value)?;
+        let (client, remaining) = u32::try_parse(original_remaining)?;
         let (num_specs, remaining) = u32::try_parse(remaining)?;
         let (specs, remaining) = crate::x11_utils::parse_list::<ResourceIdSpec>(remaining, num_specs.try_to_usize()?)?;
         let _ = remaining;

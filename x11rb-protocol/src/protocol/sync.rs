@@ -307,14 +307,14 @@ pub struct Systemcounter {
 impl_debug_if_no_extra_traits!(Systemcounter, "Systemcounter");
 impl TryParse for Systemcounter {
     fn try_parse(remaining: &[u8]) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (counter, remaining) = Counter::try_parse(remaining)?;
         let (resolution, remaining) = Int64::try_parse(remaining)?;
         let (name_len, remaining) = u16::try_parse(remaining)?;
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, name_len.try_to_usize()?)?;
         let name = name.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let result = Systemcounter { counter, resolution, name };
@@ -517,11 +517,11 @@ impl InitializeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != INITIALIZE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (desired_major_version, remaining) = u8::try_parse(value)?;
+        let (desired_major_version, remaining) = u8::try_parse(original_remaining)?;
         let (desired_minor_version, remaining) = u8::try_parse(remaining)?;
         let _ = remaining;
         Ok(InitializeRequest {
@@ -655,11 +655,11 @@ impl ListSystemCountersRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != LIST_SYSTEM_COUNTERS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(ListSystemCountersRequest
         )
     }
@@ -785,11 +785,11 @@ impl CreateCounterRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_COUNTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (id, remaining) = Counter::try_parse(value)?;
+        let (id, remaining) = Counter::try_parse(original_remaining)?;
         let (initial_value, remaining) = Int64::try_parse(remaining)?;
         let _ = remaining;
         Ok(CreateCounterRequest {
@@ -843,11 +843,11 @@ impl DestroyCounterRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DESTROY_COUNTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (counter, remaining) = Counter::try_parse(value)?;
+        let (counter, remaining) = Counter::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroyCounterRequest {
             counter,
@@ -899,11 +899,11 @@ impl QueryCounterRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_COUNTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (counter, remaining) = Counter::try_parse(value)?;
+        let (counter, remaining) = Counter::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryCounterRequest {
             counter,
@@ -1019,15 +1019,15 @@ impl<'input> AwaitRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != AWAIT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let mut remaining = value;
+        let mut remaining = original_remaining;
         // Length is 'everything left in the input'
         let mut wait_list = Vec::new();
         while !remaining.is_empty() {
-            let (v, new_remaining) = Waitcondition::try_parse(value)?;
+            let (v, new_remaining) = Waitcondition::try_parse(original_remaining)?;
             remaining = new_remaining;
             wait_list.push(v);
         }
@@ -1098,11 +1098,11 @@ impl ChangeCounterRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_COUNTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (counter, remaining) = Counter::try_parse(value)?;
+        let (counter, remaining) = Counter::try_parse(original_remaining)?;
         let (amount, remaining) = Int64::try_parse(remaining)?;
         let _ = remaining;
         Ok(ChangeCounterRequest {
@@ -1166,11 +1166,11 @@ impl SetCounterRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_COUNTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (counter, remaining) = Counter::try_parse(value)?;
+        let (counter, remaining) = Counter::try_parse(original_remaining)?;
         let (value, remaining) = Int64::try_parse(remaining)?;
         let _ = remaining;
         Ok(SetCounterRequest {
@@ -1403,11 +1403,11 @@ impl<'input> CreateAlarmRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_ALARM_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (id, remaining) = Alarm::try_parse(value)?;
+        let (id, remaining) = Alarm::try_parse(original_remaining)?;
         let (value_mask, remaining) = u32::try_parse(remaining)?;
         let (value_list, remaining) = CreateAlarmAux::try_parse(remaining, u32::from(value_mask))?;
         let _ = remaining;
@@ -1648,11 +1648,11 @@ impl<'input> ChangeAlarmRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_ALARM_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (id, remaining) = Alarm::try_parse(value)?;
+        let (id, remaining) = Alarm::try_parse(original_remaining)?;
         let (value_mask, remaining) = u32::try_parse(remaining)?;
         let (value_list, remaining) = ChangeAlarmAux::try_parse(remaining, u32::from(value_mask))?;
         let _ = remaining;
@@ -1714,11 +1714,11 @@ impl DestroyAlarmRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DESTROY_ALARM_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (alarm, remaining) = Alarm::try_parse(value)?;
+        let (alarm, remaining) = Alarm::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroyAlarmRequest {
             alarm,
@@ -1770,11 +1770,11 @@ impl QueryAlarmRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_ALARM_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (alarm, remaining) = Alarm::try_parse(value)?;
+        let (alarm, remaining) = Alarm::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryAlarmRequest {
             alarm,
@@ -1936,11 +1936,11 @@ impl SetPriorityRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_PRIORITY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (id, remaining) = u32::try_parse(value)?;
+        let (id, remaining) = u32::try_parse(original_remaining)?;
         let (priority, remaining) = i32::try_parse(remaining)?;
         let _ = remaining;
         Ok(SetPriorityRequest {
@@ -1994,11 +1994,11 @@ impl GetPriorityRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_PRIORITY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (id, remaining) = u32::try_parse(value)?;
+        let (id, remaining) = u32::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetPriorityRequest {
             id,
@@ -2123,11 +2123,11 @@ impl CreateFenceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_FENCE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let (fence, remaining) = Fence::try_parse(remaining)?;
         let (initially_triggered, remaining) = bool::try_parse(remaining)?;
         let _ = remaining;
@@ -2183,11 +2183,11 @@ impl TriggerFenceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != TRIGGER_FENCE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (fence, remaining) = Fence::try_parse(value)?;
+        let (fence, remaining) = Fence::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(TriggerFenceRequest {
             fence,
@@ -2239,11 +2239,11 @@ impl ResetFenceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != RESET_FENCE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (fence, remaining) = Fence::try_parse(value)?;
+        let (fence, remaining) = Fence::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(ResetFenceRequest {
             fence,
@@ -2295,11 +2295,11 @@ impl DestroyFenceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DESTROY_FENCE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (fence, remaining) = Fence::try_parse(value)?;
+        let (fence, remaining) = Fence::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroyFenceRequest {
             fence,
@@ -2351,11 +2351,11 @@ impl QueryFenceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_FENCE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (fence, remaining) = Fence::try_parse(value)?;
+        let (fence, remaining) = Fence::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryFenceRequest {
             fence,
@@ -2489,15 +2489,15 @@ impl<'input> AwaitFenceRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != AWAIT_FENCE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let mut remaining = value;
+        let mut remaining = original_remaining;
         // Length is 'everything left in the input'
         let mut fence_list = Vec::new();
         while !remaining.is_empty() {
-            let (v, new_remaining) = Fence::try_parse(value)?;
+            let (v, new_remaining) = Fence::try_parse(original_remaining)?;
             remaining = new_remaining;
             fence_list.push(v);
         }

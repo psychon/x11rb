@@ -154,11 +154,11 @@ impl QueryVersionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (client_major_version, remaining) = u32::try_parse(value)?;
+        let (client_major_version, remaining) = u32::try_parse(original_remaining)?;
         let (client_minor_version, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(QueryVersionRequest {
@@ -353,11 +353,11 @@ impl CreateRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (damage, remaining) = Damage::try_parse(value)?;
+        let (damage, remaining) = Damage::try_parse(original_remaining)?;
         let (drawable, remaining) = xproto::Drawable::try_parse(remaining)?;
         let (level, remaining) = u8::try_parse(remaining)?;
         let level = level.into();
@@ -423,11 +423,11 @@ impl DestroyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DESTROY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (damage, remaining) = Damage::try_parse(value)?;
+        let (damage, remaining) = Damage::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroyRequest {
             damage,
@@ -500,11 +500,11 @@ impl SubtractRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SUBTRACT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (damage, remaining) = Damage::try_parse(value)?;
+        let (damage, remaining) = Damage::try_parse(original_remaining)?;
         let (repair, remaining) = xfixes::Region::try_parse(remaining)?;
         let (parts, remaining) = xfixes::Region::try_parse(remaining)?;
         let _ = remaining;
@@ -575,11 +575,11 @@ impl AddRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != ADD_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let (region, remaining) = xfixes::Region::try_parse(remaining)?;
         let _ = remaining;
         Ok(AddRequest {

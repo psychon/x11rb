@@ -251,11 +251,11 @@ impl QueryVersionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (major_version, remaining) = u32::try_parse(value)?;
+        let (major_version, remaining) = u32::try_parse(original_remaining)?;
         let (minor_version, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(QueryVersionRequest {
@@ -485,11 +485,11 @@ impl SetScreenConfigRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_SCREEN_CONFIG_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (timestamp, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let (config_timestamp, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let (size_id, remaining) = u16::try_parse(remaining)?;
@@ -724,11 +724,11 @@ impl SelectInputRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SELECT_INPUT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (enable, remaining) = u16::try_parse(remaining)?;
         let enable = enable.into();
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
@@ -784,11 +784,11 @@ impl GetScreenInfoRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_SCREEN_INFO_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetScreenInfoRequest {
             window,
@@ -934,11 +934,11 @@ impl GetScreenSizeRangeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_SCREEN_SIZE_RANGE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetScreenSizeRangeRequest {
             window,
@@ -1105,11 +1105,11 @@ impl SetScreenSizeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_SCREEN_SIZE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (width, remaining) = u16::try_parse(remaining)?;
         let (height, remaining) = u16::try_parse(remaining)?;
         let (mm_width, remaining) = u32::try_parse(remaining)?;
@@ -1349,11 +1349,11 @@ impl GetScreenResourcesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_SCREEN_RESOURCES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetScreenResourcesRequest {
             window,
@@ -1602,11 +1602,11 @@ impl GetOutputInfoRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_OUTPUT_INFO_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (output, remaining) = Output::try_parse(value)?;
+        let (output, remaining) = Output::try_parse(original_remaining)?;
         let (config_timestamp, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetOutputInfoRequest {
@@ -1807,11 +1807,11 @@ impl ListOutputPropertiesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != LIST_OUTPUT_PROPERTIES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (output, remaining) = Output::try_parse(value)?;
+        let (output, remaining) = Output::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(ListOutputPropertiesRequest {
             output,
@@ -1935,11 +1935,11 @@ impl QueryOutputPropertyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_OUTPUT_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (output, remaining) = Output::try_parse(value)?;
+        let (output, remaining) = Output::try_parse(original_remaining)?;
         let (property, remaining) = xproto::Atom::try_parse(remaining)?;
         let _ = remaining;
         Ok(QueryOutputPropertyRequest {
@@ -2084,11 +2084,11 @@ impl<'input> ConfigureOutputPropertyRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CONFIGURE_OUTPUT_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (output, remaining) = Output::try_parse(value)?;
+        let (output, remaining) = Output::try_parse(original_remaining)?;
         let (property, remaining) = xproto::Atom::try_parse(remaining)?;
         let (pending, remaining) = bool::try_parse(remaining)?;
         let (range, remaining) = bool::try_parse(remaining)?;
@@ -2197,11 +2197,11 @@ impl<'input> ChangeOutputPropertyRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_OUTPUT_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (output, remaining) = Output::try_parse(value)?;
+        let (output, remaining) = Output::try_parse(original_remaining)?;
         let (property, remaining) = xproto::Atom::try_parse(remaining)?;
         let (type_, remaining) = xproto::Atom::try_parse(remaining)?;
         let (format, remaining) = u8::try_parse(remaining)?;
@@ -2285,11 +2285,11 @@ impl DeleteOutputPropertyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DELETE_OUTPUT_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (output, remaining) = Output::try_parse(value)?;
+        let (output, remaining) = Output::try_parse(original_remaining)?;
         let (property, remaining) = xproto::Atom::try_parse(remaining)?;
         let _ = remaining;
         Ok(DeleteOutputPropertyRequest {
@@ -2375,11 +2375,11 @@ impl GetOutputPropertyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_OUTPUT_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (output, remaining) = Output::try_parse(value)?;
+        let (output, remaining) = Output::try_parse(original_remaining)?;
         let (property, remaining) = xproto::Atom::try_parse(remaining)?;
         let (type_, remaining) = xproto::Atom::try_parse(remaining)?;
         let (long_offset, remaining) = u32::try_parse(remaining)?;
@@ -2542,11 +2542,11 @@ impl<'input> CreateModeRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_MODE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (mode_info, remaining) = ModeInfo::try_parse(remaining)?;
         let (name, remaining) = remaining.split_at(remaining.len());
         let _ = remaining;
@@ -2693,11 +2693,11 @@ impl DestroyModeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DESTROY_MODE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (mode, remaining) = Mode::try_parse(value)?;
+        let (mode, remaining) = Mode::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroyModeRequest {
             mode,
@@ -2755,11 +2755,11 @@ impl AddOutputModeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != ADD_OUTPUT_MODE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (output, remaining) = Output::try_parse(value)?;
+        let (output, remaining) = Output::try_parse(original_remaining)?;
         let (mode, remaining) = Mode::try_parse(remaining)?;
         let _ = remaining;
         Ok(AddOutputModeRequest {
@@ -2819,11 +2819,11 @@ impl DeleteOutputModeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DELETE_OUTPUT_MODE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (output, remaining) = Output::try_parse(value)?;
+        let (output, remaining) = Output::try_parse(original_remaining)?;
         let (mode, remaining) = Mode::try_parse(remaining)?;
         let _ = remaining;
         Ok(DeleteOutputModeRequest {
@@ -2883,11 +2883,11 @@ impl GetCrtcInfoRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_CRTC_INFO_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (crtc, remaining) = Crtc::try_parse(value)?;
+        let (crtc, remaining) = Crtc::try_parse(original_remaining)?;
         let (config_timestamp, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetCrtcInfoRequest {
@@ -3089,11 +3089,11 @@ impl<'input> SetCrtcConfigRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_CRTC_CONFIG_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (crtc, remaining) = Crtc::try_parse(value)?;
+        let (crtc, remaining) = Crtc::try_parse(original_remaining)?;
         let (timestamp, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let (config_timestamp, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let (x, remaining) = i16::try_parse(remaining)?;
@@ -3267,11 +3267,11 @@ impl GetCrtcGammaSizeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_CRTC_GAMMA_SIZE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (crtc, remaining) = Crtc::try_parse(value)?;
+        let (crtc, remaining) = Crtc::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetCrtcGammaSizeRequest {
             crtc,
@@ -3406,11 +3406,11 @@ impl GetCrtcGammaRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_CRTC_GAMMA_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (crtc, remaining) = Crtc::try_parse(value)?;
+        let (crtc, remaining) = Crtc::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetCrtcGammaRequest {
             crtc,
@@ -3555,11 +3555,11 @@ impl<'input> SetCrtcGammaRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_CRTC_GAMMA_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (crtc, remaining) = Crtc::try_parse(value)?;
+        let (crtc, remaining) = Crtc::try_parse(original_remaining)?;
         let (size, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (red, remaining) = crate::x11_utils::parse_list::<u16>(remaining, size.try_to_usize()?)?;
@@ -3628,11 +3628,11 @@ impl GetScreenResourcesCurrentRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_SCREEN_RESOURCES_CURRENT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetScreenResourcesCurrentRequest {
             window,
@@ -3931,17 +3931,17 @@ impl<'input> SetCrtcTransformRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_CRTC_TRANSFORM_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (crtc, remaining) = Crtc::try_parse(value)?;
+        let (crtc, remaining) = Crtc::try_parse(original_remaining)?;
         let (transform, remaining) = render::Transform::try_parse(remaining)?;
         let (filter_len, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (filter_name, remaining) = crate::x11_utils::parse_u8_list(remaining, filter_len.try_to_usize()?)?;
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let mut remaining = remaining;
@@ -4015,11 +4015,11 @@ impl GetCrtcTransformRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_CRTC_TRANSFORM_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (crtc, remaining) = Crtc::try_parse(value)?;
+        let (crtc, remaining) = Crtc::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetCrtcTransformRequest {
             crtc,
@@ -4058,7 +4058,7 @@ impl_debug_if_no_extra_traits!(GetCrtcTransformReply, "GetCrtcTransformReply");
 impl TryParse for GetCrtcTransformReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
-        let value = remaining;
+        let original_remaining = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -4075,14 +4075,14 @@ impl TryParse for GetCrtcTransformReply {
         let (pending_filter_name, remaining) = crate::x11_utils::parse_u8_list(remaining, pending_len.try_to_usize()?)?;
         let pending_filter_name = pending_filter_name.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (pending_params, remaining) = crate::x11_utils::parse_list::<render::Fixed>(remaining, pending_nparams.try_to_usize()?)?;
         let (current_filter_name, remaining) = crate::x11_utils::parse_u8_list(remaining, current_len.try_to_usize()?)?;
         let current_filter_name = current_filter_name.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (current_params, remaining) = crate::x11_utils::parse_list::<render::Fixed>(remaining, current_nparams.try_to_usize()?)?;
@@ -4218,11 +4218,11 @@ impl GetPanningRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_PANNING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (crtc, remaining) = Crtc::try_parse(value)?;
+        let (crtc, remaining) = Crtc::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetPanningRequest {
             crtc,
@@ -4464,11 +4464,11 @@ impl SetPanningRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_PANNING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (crtc, remaining) = Crtc::try_parse(value)?;
+        let (crtc, remaining) = Crtc::try_parse(original_remaining)?;
         let (timestamp, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let (left, remaining) = u16::try_parse(remaining)?;
         let (top, remaining) = u16::try_parse(remaining)?;
@@ -4616,11 +4616,11 @@ impl SetOutputPrimaryRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_OUTPUT_PRIMARY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (output, remaining) = Output::try_parse(remaining)?;
         let _ = remaining;
         Ok(SetOutputPrimaryRequest {
@@ -4674,11 +4674,11 @@ impl GetOutputPrimaryRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_OUTPUT_PRIMARY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetOutputPrimaryRequest {
             window,
@@ -4791,11 +4791,11 @@ impl GetProvidersRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_PROVIDERS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetProvidersRequest {
             window,
@@ -4974,11 +4974,11 @@ impl GetProviderInfoRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_PROVIDER_INFO_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (provider, remaining) = Provider::try_parse(value)?;
+        let (provider, remaining) = Provider::try_parse(original_remaining)?;
         let (config_timestamp, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetProviderInfoRequest {
@@ -5180,11 +5180,11 @@ impl SetProviderOffloadSinkRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_PROVIDER_OFFLOAD_SINK_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (provider, remaining) = Provider::try_parse(value)?;
+        let (provider, remaining) = Provider::try_parse(original_remaining)?;
         let (sink_provider, remaining) = Provider::try_parse(remaining)?;
         let (config_timestamp, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let _ = remaining;
@@ -5252,11 +5252,11 @@ impl SetProviderOutputSourceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_PROVIDER_OUTPUT_SOURCE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (provider, remaining) = Provider::try_parse(value)?;
+        let (provider, remaining) = Provider::try_parse(original_remaining)?;
         let (source_provider, remaining) = Provider::try_parse(remaining)?;
         let (config_timestamp, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let _ = remaining;
@@ -5312,11 +5312,11 @@ impl ListProviderPropertiesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != LIST_PROVIDER_PROPERTIES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (provider, remaining) = Provider::try_parse(value)?;
+        let (provider, remaining) = Provider::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(ListProviderPropertiesRequest {
             provider,
@@ -5440,11 +5440,11 @@ impl QueryProviderPropertyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_PROVIDER_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (provider, remaining) = Provider::try_parse(value)?;
+        let (provider, remaining) = Provider::try_parse(original_remaining)?;
         let (property, remaining) = xproto::Atom::try_parse(remaining)?;
         let _ = remaining;
         Ok(QueryProviderPropertyRequest {
@@ -5589,11 +5589,11 @@ impl<'input> ConfigureProviderPropertyRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CONFIGURE_PROVIDER_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (provider, remaining) = Provider::try_parse(value)?;
+        let (provider, remaining) = Provider::try_parse(original_remaining)?;
         let (property, remaining) = xproto::Atom::try_parse(remaining)?;
         let (pending, remaining) = bool::try_parse(remaining)?;
         let (range, remaining) = bool::try_parse(remaining)?;
@@ -5702,11 +5702,11 @@ impl<'input> ChangeProviderPropertyRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_PROVIDER_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (provider, remaining) = Provider::try_parse(value)?;
+        let (provider, remaining) = Provider::try_parse(original_remaining)?;
         let (property, remaining) = xproto::Atom::try_parse(remaining)?;
         let (type_, remaining) = xproto::Atom::try_parse(remaining)?;
         let (format, remaining) = u8::try_parse(remaining)?;
@@ -5789,11 +5789,11 @@ impl DeleteProviderPropertyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DELETE_PROVIDER_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (provider, remaining) = Provider::try_parse(value)?;
+        let (provider, remaining) = Provider::try_parse(original_remaining)?;
         let (property, remaining) = xproto::Atom::try_parse(remaining)?;
         let _ = remaining;
         Ok(DeleteProviderPropertyRequest {
@@ -5879,11 +5879,11 @@ impl GetProviderPropertyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_PROVIDER_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (provider, remaining) = Provider::try_parse(value)?;
+        let (provider, remaining) = Provider::try_parse(original_remaining)?;
         let (property, remaining) = xproto::Atom::try_parse(remaining)?;
         let (type_, remaining) = xproto::Atom::try_parse(remaining)?;
         let (long_offset, remaining) = u32::try_parse(remaining)?;
@@ -6779,11 +6779,11 @@ impl GetMonitorsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_MONITORS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (get_active, remaining) = bool::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetMonitorsRequest {
@@ -6914,11 +6914,11 @@ impl SetMonitorRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_MONITOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (monitorinfo, remaining) = MonitorInfo::try_parse(remaining)?;
         let _ = remaining;
         Ok(SetMonitorRequest {
@@ -6978,11 +6978,11 @@ impl DeleteMonitorRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DELETE_MONITOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (name, remaining) = xproto::Atom::try_parse(remaining)?;
         let _ = remaining;
         Ok(DeleteMonitorRequest {
@@ -7058,11 +7058,11 @@ impl<'input> CreateLeaseRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_LEASE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (lid, remaining) = Lease::try_parse(remaining)?;
         let (num_crtcs, remaining) = u16::try_parse(remaining)?;
         let (num_outputs, remaining) = u16::try_parse(remaining)?;
@@ -7219,11 +7219,11 @@ impl FreeLeaseRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != FREE_LEASE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (lid, remaining) = Lease::try_parse(value)?;
+        let (lid, remaining) = Lease::try_parse(original_remaining)?;
         let (terminate, remaining) = u8::try_parse(remaining)?;
         let _ = remaining;
         Ok(FreeLeaseRequest {
