@@ -68,11 +68,11 @@ impl QueryVersionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (client_major_version, remaining) = u16::try_parse(value)?;
+        let (client_major_version, remaining) = u16::try_parse(original_remaining)?;
         let (client_minor_version, remaining) = u16::try_parse(remaining)?;
         let _ = remaining;
         Ok(QueryVersionRequest {
@@ -213,11 +213,11 @@ impl StartRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != START_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (screen, remaining) = u32::try_parse(value)?;
+        let (screen, remaining) = u32::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(StartRequest {
             screen,
@@ -348,11 +348,11 @@ impl EndRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != END_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (cmap, remaining) = u32::try_parse(value)?;
+        let (cmap, remaining) = u32::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(EndRequest {
             cmap,
@@ -709,11 +709,11 @@ impl SendRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SEND_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (event, remaining) = Event::try_parse(value)?;
+        let (event, remaining) = Event::try_parse(original_remaining)?;
         let (data_type, remaining) = u32::try_parse(remaining)?;
         let remaining = remaining.get(64..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
@@ -847,11 +847,11 @@ impl SelectInputRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SELECT_INPUT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (event_mask, remaining) = u32::try_parse(value)?;
+        let (event_mask, remaining) = u32::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(SelectInputRequest {
             event_mask,

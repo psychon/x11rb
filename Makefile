@@ -1,4 +1,4 @@
-PROTO=xcb-proto-1.17.0
+PROTO=xcb-proto-1.17.0-26-ga239b65
 PROTO_OUT=x11rb-protocol/src/protocol
 X11RB_OUT=x11rb/src/protocol
 ASYNC_OUT=x11rb-async/src/protocol

@@ -121,11 +121,11 @@ impl<'input> GetExtensionVersionRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_EXTENSION_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (name_len, remaining) = u16::try_parse(value)?;
+        let (name_len, remaining) = u16::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, name_len.try_to_usize()?)?;
         let _ = remaining;
@@ -1010,11 +1010,11 @@ impl ListInputDevicesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != LIST_INPUT_DEVICES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(ListInputDevicesRequest
         )
     }
@@ -1048,7 +1048,7 @@ impl_debug_if_no_extra_traits!(ListInputDevicesReply, "ListInputDevicesReply");
 impl TryParse for ListInputDevicesReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
-        let value = remaining;
+        let original_remaining = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let (xi_reply_type, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -1059,7 +1059,7 @@ impl TryParse for ListInputDevicesReply {
         let (infos, remaining) = crate::x11_utils::parse_list::<InputInfo>(remaining, devices.iter().try_fold(0u32, |acc, x| acc.checked_add(u32::from(x.num_class_info)).ok_or(ParseError::InvalidExpression))?.try_to_usize()?)?;
         let (names, remaining) = crate::x11_utils::parse_list::<xproto::Str>(remaining, devices_len.try_to_usize()?)?;
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
@@ -1181,11 +1181,11 @@ impl OpenDeviceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != OPEN_DEVICE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
         Ok(OpenDeviceRequest {
@@ -1220,7 +1220,7 @@ impl_debug_if_no_extra_traits!(OpenDeviceReply, "OpenDeviceReply");
 impl TryParse for OpenDeviceReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
-        let value = remaining;
+        let original_remaining = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let (xi_reply_type, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -1229,7 +1229,7 @@ impl TryParse for OpenDeviceReply {
         let remaining = remaining.get(23..).ok_or(ParseError::InsufficientData)?;
         let (class_info, remaining) = crate::x11_utils::parse_list::<InputClassInfo>(remaining, num_classes.try_to_usize()?)?;
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
@@ -1311,11 +1311,11 @@ impl CloseDeviceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CLOSE_DEVICE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
         Ok(CloseDeviceRequest {
@@ -1370,11 +1370,11 @@ impl SetDeviceModeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_DEVICE_MODE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let (mode, remaining) = u8::try_parse(remaining)?;
         let mode = mode.into();
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
@@ -1527,11 +1527,11 @@ impl<'input> SelectExtensionEventRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SELECT_EXTENSION_EVENT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (num_classes, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (classes, remaining) = crate::x11_utils::parse_list::<EventClass>(remaining, num_classes.try_to_usize()?)?;
@@ -1594,11 +1594,11 @@ impl GetSelectedExtensionEventsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_SELECTED_EXTENSION_EVENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetSelectedExtensionEventsRequest {
             window,
@@ -1808,11 +1808,11 @@ impl<'input> ChangeDeviceDontPropagateListRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_DEVICE_DONT_PROPAGATE_LIST_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (num_classes, remaining) = u16::try_parse(remaining)?;
         let (mode, remaining) = u8::try_parse(remaining)?;
         let mode = mode.into();
@@ -1879,11 +1879,11 @@ impl GetDeviceDontPropagateListRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_DEVICE_DONT_PROPAGATE_LIST_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetDeviceDontPropagateListRequest {
             window,
@@ -2044,11 +2044,11 @@ impl GetDeviceMotionEventsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_DEVICE_MOTION_EVENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (start, remaining) = xproto::Timestamp::try_parse(value)?;
+        let (start, remaining) = xproto::Timestamp::try_parse(original_remaining)?;
         let (stop, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let (device_id, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
@@ -2188,11 +2188,11 @@ impl ChangeKeyboardDeviceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_KEYBOARD_DEVICE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
         Ok(ChangeKeyboardDeviceRequest {
@@ -2335,11 +2335,11 @@ impl ChangePointerDeviceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_POINTER_DEVICE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (x_axis, remaining) = u8::try_parse(value)?;
+        let (x_axis, remaining) = u8::try_parse(original_remaining)?;
         let (y_axis, remaining) = u8::try_parse(remaining)?;
         let (device_id, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
@@ -2511,11 +2511,11 @@ impl<'input> GrabDeviceRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GRAB_DEVICE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (grab_window, remaining) = xproto::Window::try_parse(value)?;
+        let (grab_window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (time, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let (num_classes, remaining) = u16::try_parse(remaining)?;
         let (this_device_mode, remaining) = u8::try_parse(remaining)?;
@@ -2687,11 +2687,11 @@ impl UngrabDeviceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != UNGRAB_DEVICE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (time, remaining) = xproto::Timestamp::try_parse(value)?;
+        let (time, remaining) = xproto::Timestamp::try_parse(original_remaining)?;
         let (device_id, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
@@ -2836,11 +2836,11 @@ impl<'input> GrabDeviceKeyRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GRAB_DEVICE_KEY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (grab_window, remaining) = xproto::Window::try_parse(value)?;
+        let (grab_window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (num_classes, remaining) = u16::try_parse(remaining)?;
         let (modifiers, remaining) = u16::try_parse(remaining)?;
         let modifiers = modifiers.into();
@@ -2943,11 +2943,11 @@ impl UngrabDeviceKeyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != UNGRAB_DEVICE_KEY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (grab_window, remaining) = xproto::Window::try_parse(value)?;
+        let (grab_window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (modifiers, remaining) = u16::try_parse(remaining)?;
         let modifiers = modifiers.into();
         let (modifier_device, remaining) = u8::try_parse(remaining)?;
@@ -3041,11 +3041,11 @@ impl<'input> GrabDeviceButtonRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GRAB_DEVICE_BUTTON_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (grab_window, remaining) = xproto::Window::try_parse(value)?;
+        let (grab_window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (grabbed_device, remaining) = u8::try_parse(remaining)?;
         let (modifier_device, remaining) = u8::try_parse(remaining)?;
         let (num_classes, remaining) = u16::try_parse(remaining)?;
@@ -3148,11 +3148,11 @@ impl UngrabDeviceButtonRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != UNGRAB_DEVICE_BUTTON_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (grab_window, remaining) = xproto::Window::try_parse(value)?;
+        let (grab_window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (modifiers, remaining) = u16::try_parse(remaining)?;
         let modifiers = modifiers.into();
         let (modifier_device, remaining) = u8::try_parse(remaining)?;
@@ -3289,11 +3289,11 @@ impl AllowDeviceEventsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != ALLOW_DEVICE_EVENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (time, remaining) = xproto::Timestamp::try_parse(value)?;
+        let (time, remaining) = xproto::Timestamp::try_parse(original_remaining)?;
         let (mode, remaining) = u8::try_parse(remaining)?;
         let mode = mode.into();
         let (device_id, remaining) = u8::try_parse(remaining)?;
@@ -3351,11 +3351,11 @@ impl GetDeviceFocusRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_DEVICE_FOCUS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
         Ok(GetDeviceFocusRequest {
@@ -3516,11 +3516,11 @@ impl SetDeviceFocusRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_DEVICE_FOCUS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (focus, remaining) = xproto::Window::try_parse(value)?;
+        let (focus, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (time, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let (revert_to, remaining) = u8::try_parse(remaining)?;
         let revert_to = revert_to.into();
@@ -4569,11 +4569,11 @@ impl GetFeedbackControlRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_FEEDBACK_CONTROL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
         Ok(GetFeedbackControlRequest {
@@ -5598,11 +5598,11 @@ impl ChangeFeedbackControlRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_FEEDBACK_CONTROL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (mask, remaining) = u32::try_parse(value)?;
+        let (mask, remaining) = u32::try_parse(original_remaining)?;
         let mask = mask.into();
         let (device_id, remaining) = u8::try_parse(remaining)?;
         let (feedback_id, remaining) = u8::try_parse(remaining)?;
@@ -5666,11 +5666,11 @@ impl GetDeviceKeyMappingRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_DEVICE_KEY_MAPPING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let (first_keycode, remaining) = KeyCode::try_parse(remaining)?;
         let (count, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
@@ -5806,11 +5806,11 @@ impl<'input> ChangeDeviceKeyMappingRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_DEVICE_KEY_MAPPING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let (first_keycode, remaining) = KeyCode::try_parse(remaining)?;
         let (keysyms_per_keycode, remaining) = u8::try_parse(remaining)?;
         let (keycode_count, remaining) = u8::try_parse(remaining)?;
@@ -5880,11 +5880,11 @@ impl GetDeviceModifierMappingRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_DEVICE_MODIFIER_MAPPING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
         Ok(GetDeviceModifierMappingRequest {
@@ -6014,11 +6014,11 @@ impl<'input> SetDeviceModifierMappingRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_DEVICE_MODIFIER_MAPPING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let (keycodes_per_modifier, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (keymaps, remaining) = crate::x11_utils::parse_u8_list(remaining, u32::from(keycodes_per_modifier).checked_mul(8u32).ok_or(ParseError::InvalidExpression)?.try_to_usize()?)?;
@@ -6167,11 +6167,11 @@ impl GetDeviceButtonMappingRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_DEVICE_BUTTON_MAPPING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
         Ok(GetDeviceButtonMappingRequest {
@@ -6206,7 +6206,7 @@ impl_debug_if_no_extra_traits!(GetDeviceButtonMappingReply, "GetDeviceButtonMapp
 impl TryParse for GetDeviceButtonMappingReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
-        let value = remaining;
+        let original_remaining = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let (xi_reply_type, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -6216,7 +6216,7 @@ impl TryParse for GetDeviceButtonMappingReply {
         let (map, remaining) = crate::x11_utils::parse_u8_list(remaining, map_size.try_to_usize()?)?;
         let map = map.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
@@ -6304,11 +6304,11 @@ impl<'input> SetDeviceButtonMappingRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_DEVICE_BUTTON_MAPPING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let (map_size, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (map, remaining) = crate::x11_utils::parse_u8_list(remaining, map_size.try_to_usize()?)?;
@@ -7034,11 +7034,11 @@ impl QueryDeviceStateRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_DEVICE_STATE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
         Ok(QueryDeviceStateRequest {
@@ -7164,11 +7164,11 @@ impl DeviceBellRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DEVICE_BELL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let (feedback_id, remaining) = u8::try_parse(remaining)?;
         let (feedback_class, remaining) = u8::try_parse(remaining)?;
         let (percent, remaining) = i8::try_parse(remaining)?;
@@ -7235,11 +7235,11 @@ impl<'input> SetDeviceValuatorsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_DEVICE_VALUATORS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let (first_valuator, remaining) = u8::try_parse(remaining)?;
         let (num_valuators, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
@@ -8200,11 +8200,11 @@ impl GetDeviceControlRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_DEVICE_CONTROL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (control_id, remaining) = u16::try_parse(value)?;
+        let (control_id, remaining) = u16::try_parse(original_remaining)?;
         let control_id = control_id.into();
         let (device_id, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
@@ -9054,11 +9054,11 @@ impl ChangeDeviceControlRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_DEVICE_CONTROL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (control_id, remaining) = u16::try_parse(value)?;
+        let (control_id, remaining) = u16::try_parse(original_remaining)?;
         let control_id = control_id.into();
         let (device_id, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
@@ -9201,11 +9201,11 @@ impl ListDevicePropertiesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != LIST_DEVICE_PROPERTIES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (device_id, remaining) = u8::try_parse(value)?;
+        let (device_id, remaining) = u8::try_parse(original_remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
         Ok(ListDevicePropertiesRequest {
@@ -9380,11 +9380,11 @@ impl ChangeDevicePropertyAux {
         let mut parse_result = None;
         if switch_expr == u8::from(PropertyFormat::M8_BITS) {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let (data8, remaining) = crate::x11_utils::parse_u8_list(remaining, num_items.try_to_usize()?)?;
             let data8 = data8.to_vec();
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -9393,10 +9393,10 @@ impl ChangeDevicePropertyAux {
         }
         if switch_expr == u8::from(PropertyFormat::M16_BITS) {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let (data16, remaining) = crate::x11_utils::parse_list::<u16>(remaining, num_items.try_to_usize()?)?;
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -9534,11 +9534,11 @@ impl<'input> ChangeDevicePropertyRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_DEVICE_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (property, remaining) = xproto::Atom::try_parse(value)?;
+        let (property, remaining) = xproto::Atom::try_parse(original_remaining)?;
         let (type_, remaining) = xproto::Atom::try_parse(remaining)?;
         let (device_id, remaining) = u8::try_parse(remaining)?;
         let (format, remaining) = u8::try_parse(remaining)?;
@@ -9620,11 +9620,11 @@ impl DeleteDevicePropertyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DELETE_DEVICE_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (property, remaining) = xproto::Atom::try_parse(value)?;
+        let (property, remaining) = xproto::Atom::try_parse(original_remaining)?;
         let (device_id, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
@@ -9705,11 +9705,11 @@ impl GetDevicePropertyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_DEVICE_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (property, remaining) = xproto::Atom::try_parse(value)?;
+        let (property, remaining) = xproto::Atom::try_parse(original_remaining)?;
         let (type_, remaining) = xproto::Atom::try_parse(remaining)?;
         let (offset, remaining) = u32::try_parse(remaining)?;
         let (len, remaining) = u32::try_parse(remaining)?;
@@ -9767,11 +9767,11 @@ impl GetDevicePropertyItems {
         let mut parse_result = None;
         if switch_expr == u8::from(PropertyFormat::M8_BITS) {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let (data8, remaining) = crate::x11_utils::parse_u8_list(remaining, num_items.try_to_usize()?)?;
             let data8 = data8.to_vec();
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -9780,10 +9780,10 @@ impl GetDevicePropertyItems {
         }
         if switch_expr == u8::from(PropertyFormat::M16_BITS) {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let (data16, remaining) = crate::x11_utils::parse_list::<u16>(remaining, num_items.try_to_usize()?)?;
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -10132,11 +10132,11 @@ impl XIQueryPointerRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_QUERY_POINTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (deviceid, remaining) = DeviceId::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
@@ -10328,11 +10328,11 @@ impl XIWarpPointerRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_WARP_POINTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (src_win, remaining) = xproto::Window::try_parse(value)?;
+        let (src_win, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (dst_win, remaining) = xproto::Window::try_parse(remaining)?;
         let (src_x, remaining) = Fp1616::try_parse(remaining)?;
         let (src_y, remaining) = Fp1616::try_parse(remaining)?;
@@ -10413,11 +10413,11 @@ impl XIChangeCursorRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_CHANGE_CURSOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (cursor, remaining) = xproto::Cursor::try_parse(remaining)?;
         let (deviceid, remaining) = DeviceId::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
@@ -10571,7 +10571,7 @@ pub struct AddMaster {
 impl_debug_if_no_extra_traits!(AddMaster, "AddMaster");
 impl TryParse for AddMaster {
     fn try_parse(remaining: &[u8]) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (type_, remaining) = u16::try_parse(remaining)?;
         let (len, remaining) = u16::try_parse(remaining)?;
         let (name_len, remaining) = u16::try_parse(remaining)?;
@@ -10580,7 +10580,7 @@ impl TryParse for AddMaster {
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, name_len.try_to_usize()?)?;
         let name = name.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let type_ = type_.into();
@@ -10791,14 +10791,14 @@ pub struct HierarchyChangeDataAddMaster {
 impl_debug_if_no_extra_traits!(HierarchyChangeDataAddMaster, "HierarchyChangeDataAddMaster");
 impl TryParse for HierarchyChangeDataAddMaster {
     fn try_parse(remaining: &[u8]) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (name_len, remaining) = u16::try_parse(remaining)?;
         let (send_core, remaining) = bool::try_parse(remaining)?;
         let (enable, remaining) = bool::try_parse(remaining)?;
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, name_len.try_to_usize()?)?;
         let name = name.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let result = HierarchyChangeDataAddMaster { send_core, enable, name };
@@ -11133,11 +11133,11 @@ impl<'input> XIChangeHierarchyRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_CHANGE_HIERARCHY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (num_changes, remaining) = u8::try_parse(value)?;
+        let (num_changes, remaining) = u8::try_parse(original_remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let (changes, remaining) = crate::x11_utils::parse_list::<HierarchyChange>(remaining, num_changes.try_to_usize()?)?;
         let _ = remaining;
@@ -11203,11 +11203,11 @@ impl XISetClientPointerRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_SET_CLIENT_POINTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (deviceid, remaining) = DeviceId::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
@@ -11262,11 +11262,11 @@ impl XIGetClientPointerRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_GET_CLIENT_POINTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(XIGetClientPointerRequest {
             window,
@@ -11572,11 +11572,11 @@ impl<'input> XISelectEventsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_SELECT_EVENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (num_mask, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (masks, remaining) = crate::x11_utils::parse_list::<EventMask>(remaining, num_mask.try_to_usize()?)?;
@@ -11641,11 +11641,11 @@ impl XIQueryVersionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_QUERY_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (major_version, remaining) = u16::try_parse(value)?;
+        let (major_version, remaining) = u16::try_parse(original_remaining)?;
         let (minor_version, remaining) = u16::try_parse(remaining)?;
         let _ = remaining;
         Ok(XIQueryVersionRequest {
@@ -12942,7 +12942,7 @@ pub struct XIDeviceInfo {
 impl_debug_if_no_extra_traits!(XIDeviceInfo, "XIDeviceInfo");
 impl TryParse for XIDeviceInfo {
     fn try_parse(remaining: &[u8]) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (deviceid, remaining) = DeviceId::try_parse(remaining)?;
         let (type_, remaining) = u16::try_parse(remaining)?;
         let (attachment, remaining) = DeviceId::try_parse(remaining)?;
@@ -12953,7 +12953,7 @@ impl TryParse for XIDeviceInfo {
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, name_len.try_to_usize()?)?;
         let name = name.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (classes, remaining) = crate::x11_utils::parse_list::<DeviceClass>(remaining, num_classes.try_to_usize()?)?;
@@ -13046,11 +13046,11 @@ impl XIQueryDeviceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_QUERY_DEVICE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (deviceid, remaining) = DeviceId::try_parse(value)?;
+        let (deviceid, remaining) = DeviceId::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
         Ok(XIQueryDeviceRequest {
@@ -13181,11 +13181,11 @@ impl XISetFocusRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_SET_FOCUS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (time, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let (deviceid, remaining) = DeviceId::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
@@ -13242,11 +13242,11 @@ impl XIGetFocusRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_GET_FOCUS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (deviceid, remaining) = DeviceId::try_parse(value)?;
+        let (deviceid, remaining) = DeviceId::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
         Ok(XIGetFocusRequest {
@@ -13488,11 +13488,11 @@ impl<'input> XIGrabDeviceRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_GRAB_DEVICE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (time, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let (cursor, remaining) = xproto::Cursor::try_parse(remaining)?;
         let (deviceid, remaining) = DeviceId::try_parse(remaining)?;
@@ -13666,11 +13666,11 @@ impl XIUngrabDeviceRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_UNGRAB_DEVICE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (time, remaining) = xproto::Timestamp::try_parse(value)?;
+        let (time, remaining) = xproto::Timestamp::try_parse(original_remaining)?;
         let (deviceid, remaining) = DeviceId::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
@@ -13816,11 +13816,11 @@ impl XIAllowEventsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_ALLOW_EVENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (time, remaining) = xproto::Timestamp::try_parse(value)?;
+        let (time, remaining) = xproto::Timestamp::try_parse(original_remaining)?;
         let (deviceid, remaining) = DeviceId::try_parse(remaining)?;
         let (event_mode, remaining) = u8::try_parse(remaining)?;
         let event_mode = event_mode.into();
@@ -14152,11 +14152,11 @@ impl<'input> XIPassiveGrabDeviceRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_PASSIVE_GRAB_DEVICE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (time, remaining) = xproto::Timestamp::try_parse(value)?;
+        let (time, remaining) = xproto::Timestamp::try_parse(original_remaining)?;
         let (grab_window, remaining) = xproto::Window::try_parse(remaining)?;
         let (cursor, remaining) = xproto::Cursor::try_parse(remaining)?;
         let (detail, remaining) = u32::try_parse(remaining)?;
@@ -14342,11 +14342,11 @@ impl<'input> XIPassiveUngrabDeviceRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_PASSIVE_UNGRAB_DEVICE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (grab_window, remaining) = xproto::Window::try_parse(value)?;
+        let (grab_window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (detail, remaining) = u32::try_parse(remaining)?;
         let (deviceid, remaining) = DeviceId::try_parse(remaining)?;
         let (num_modifiers, remaining) = u16::try_parse(remaining)?;
@@ -14419,11 +14419,11 @@ impl XIListPropertiesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_LIST_PROPERTIES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (deviceid, remaining) = DeviceId::try_parse(value)?;
+        let (deviceid, remaining) = DeviceId::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
         Ok(XIListPropertiesRequest {
@@ -14536,11 +14536,11 @@ impl XIChangePropertyAux {
         let mut parse_result = None;
         if switch_expr == u8::from(PropertyFormat::M8_BITS) {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let (data8, remaining) = crate::x11_utils::parse_u8_list(remaining, num_items.try_to_usize()?)?;
             let data8 = data8.to_vec();
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -14549,10 +14549,10 @@ impl XIChangePropertyAux {
         }
         if switch_expr == u8::from(PropertyFormat::M16_BITS) {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let (data16, remaining) = crate::x11_utils::parse_list::<u16>(remaining, num_items.try_to_usize()?)?;
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -14690,11 +14690,11 @@ impl<'input> XIChangePropertyRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_CHANGE_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (deviceid, remaining) = DeviceId::try_parse(value)?;
+        let (deviceid, remaining) = DeviceId::try_parse(original_remaining)?;
         let (mode, remaining) = u8::try_parse(remaining)?;
         let mode = mode.into();
         let (format, remaining) = u8::try_parse(remaining)?;
@@ -14775,11 +14775,11 @@ impl XIDeletePropertyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_DELETE_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (deviceid, remaining) = DeviceId::try_parse(value)?;
+        let (deviceid, remaining) = DeviceId::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (property, remaining) = xproto::Atom::try_parse(remaining)?;
         let _ = remaining;
@@ -14860,11 +14860,11 @@ impl XIGetPropertyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_GET_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (deviceid, remaining) = DeviceId::try_parse(value)?;
+        let (deviceid, remaining) = DeviceId::try_parse(original_remaining)?;
         let (delete, remaining) = bool::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let (property, remaining) = xproto::Atom::try_parse(remaining)?;
@@ -14922,11 +14922,11 @@ impl XIGetPropertyItems {
         let mut parse_result = None;
         if switch_expr == u8::from(PropertyFormat::M8_BITS) {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let (data8, remaining) = crate::x11_utils::parse_u8_list(remaining, num_items.try_to_usize()?)?;
             let data8 = data8.to_vec();
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -14935,10 +14935,10 @@ impl XIGetPropertyItems {
         }
         if switch_expr == u8::from(PropertyFormat::M16_BITS) {
             let remaining = outer_remaining;
-            let value = remaining;
+            let original_remaining = remaining;
             let (data16, remaining) = crate::x11_utils::parse_list::<u16>(remaining, num_items.try_to_usize()?)?;
             // Align offset to multiple of 4
-            let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+            let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
             let misalignment = (4 - (offset % 4)) % 4;
             let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
             outer_remaining = remaining;
@@ -15108,11 +15108,11 @@ impl XIGetSelectedEventsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_GET_SELECTED_EVENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(XIGetSelectedEventsRequest {
             window,
@@ -15284,11 +15284,11 @@ impl<'input> XIBarrierReleasePointerRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != XI_BARRIER_RELEASE_POINTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (num_barriers, remaining) = u32::try_parse(value)?;
+        let (num_barriers, remaining) = u32::try_parse(original_remaining)?;
         let (barriers, remaining) = crate::x11_utils::parse_list::<BarrierReleasePointerInfo>(remaining, num_barriers.try_to_usize()?)?;
         let _ = remaining;
         Ok(XIBarrierReleasePointerRequest {
@@ -19866,11 +19866,11 @@ impl<'input> SendExtensionEventRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SEND_EXTENSION_EVENT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (destination, remaining) = xproto::Window::try_parse(value)?;
+        let (destination, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (device_id, remaining) = u8::try_parse(remaining)?;
         let (propagate, remaining) = bool::try_parse(remaining)?;
         let (num_classes, remaining) = u16::try_parse(remaining)?;

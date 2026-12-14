@@ -453,7 +453,7 @@ fn emit_switch_try_parse(
                             CaseInfo::SingleField(_) => {
                                 outln!(out, "let remaining = outer_remaining;");
                                 let case_fields = case.fields.borrow();
-                                NamespaceGenerator::emit_let_value_for_dynamic_align(
+                                NamespaceGenerator::emit_let_original_remaining_for_dynamic_align(
                                     &case_fields,
                                     out,
                                 );
@@ -550,7 +550,7 @@ fn emit_switch_try_parse(
                             CaseInfo::SingleField(_) => {
                                 outln!(out, "let remaining = outer_remaining;");
                                 let case_fields = case.fields.borrow();
-                                NamespaceGenerator::emit_let_value_for_dynamic_align(
+                                NamespaceGenerator::emit_let_original_remaining_for_dynamic_align(
                                     &case_fields,
                                     out,
                                 );

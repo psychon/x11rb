@@ -436,11 +436,11 @@ impl QueryVersionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (major_version, remaining) = u16::try_parse(value)?;
+        let (major_version, remaining) = u16::try_parse(original_remaining)?;
         let (minor_version, remaining) = u16::try_parse(remaining)?;
         let _ = remaining;
         Ok(QueryVersionRequest {
@@ -585,11 +585,11 @@ impl<'input> CreateContextRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context, remaining) = Context::try_parse(value)?;
+        let (context, remaining) = Context::try_parse(original_remaining)?;
         let (element_header, remaining) = ElementHeader::try_parse(remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let (num_client_specs, remaining) = u32::try_parse(remaining)?;
@@ -685,11 +685,11 @@ impl<'input> RegisterClientsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != REGISTER_CLIENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context, remaining) = Context::try_parse(value)?;
+        let (context, remaining) = Context::try_parse(original_remaining)?;
         let (element_header, remaining) = ElementHeader::try_parse(remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let (num_client_specs, remaining) = u32::try_parse(remaining)?;
@@ -770,11 +770,11 @@ impl<'input> UnregisterClientsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != UNREGISTER_CLIENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context, remaining) = Context::try_parse(value)?;
+        let (context, remaining) = Context::try_parse(original_remaining)?;
         let (num_client_specs, remaining) = u32::try_parse(remaining)?;
         let (client_specs, remaining) = crate::x11_utils::parse_list::<ClientSpec>(remaining, num_client_specs.try_to_usize()?)?;
         let _ = remaining;
@@ -836,11 +836,11 @@ impl GetContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context, remaining) = Context::try_parse(value)?;
+        let (context, remaining) = Context::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetContextRequest {
             context,
@@ -964,11 +964,11 @@ impl EnableContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != ENABLE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context, remaining) = Context::try_parse(value)?;
+        let (context, remaining) = Context::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(EnableContextRequest {
             context,
@@ -1104,11 +1104,11 @@ impl DisableContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DISABLE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context, remaining) = Context::try_parse(value)?;
+        let (context, remaining) = Context::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DisableContextRequest {
             context,
@@ -1160,11 +1160,11 @@ impl FreeContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != FREE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context, remaining) = Context::try_parse(value)?;
+        let (context, remaining) = Context::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(FreeContextRequest {
             context,

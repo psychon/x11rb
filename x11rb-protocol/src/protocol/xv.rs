@@ -558,7 +558,7 @@ pub struct AdaptorInfo {
 impl_debug_if_no_extra_traits!(AdaptorInfo, "AdaptorInfo");
 impl TryParse for AdaptorInfo {
     fn try_parse(remaining: &[u8]) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (base_id, remaining) = Port::try_parse(remaining)?;
         let (name_size, remaining) = u16::try_parse(remaining)?;
         let (num_ports, remaining) = u16::try_parse(remaining)?;
@@ -568,7 +568,7 @@ impl TryParse for AdaptorInfo {
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, name_size.try_to_usize()?)?;
         let name = name.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (formats, remaining) = crate::x11_utils::parse_list::<Format>(remaining, num_formats.try_to_usize()?)?;
@@ -641,7 +641,7 @@ pub struct EncodingInfo {
 impl_debug_if_no_extra_traits!(EncodingInfo, "EncodingInfo");
 impl TryParse for EncodingInfo {
     fn try_parse(remaining: &[u8]) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (encoding, remaining) = Encoding::try_parse(remaining)?;
         let (name_size, remaining) = u16::try_parse(remaining)?;
         let (width, remaining) = u16::try_parse(remaining)?;
@@ -651,7 +651,7 @@ impl TryParse for EncodingInfo {
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, name_size.try_to_usize()?)?;
         let name = name.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let result = EncodingInfo { encoding, width, height, rate, name };
@@ -784,7 +784,7 @@ pub struct AttributeInfo {
 impl_debug_if_no_extra_traits!(AttributeInfo, "AttributeInfo");
 impl TryParse for AttributeInfo {
     fn try_parse(remaining: &[u8]) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (flags, remaining) = u32::try_parse(remaining)?;
         let (min, remaining) = i32::try_parse(remaining)?;
         let (max, remaining) = i32::try_parse(remaining)?;
@@ -792,7 +792,7 @@ impl TryParse for AttributeInfo {
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, size.try_to_usize()?)?;
         let name = name.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let flags = flags.into();
@@ -1364,11 +1364,11 @@ impl QueryExtensionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_EXTENSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(QueryExtensionRequest
         )
     }
@@ -1483,11 +1483,11 @@ impl QueryAdaptorsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_ADAPTORS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryAdaptorsRequest {
             window,
@@ -1605,11 +1605,11 @@ impl QueryEncodingsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_ENCODINGS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryEncodingsRequest {
             port,
@@ -1733,11 +1733,11 @@ impl GrabPortRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GRAB_PORT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let (time, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let _ = remaining;
         Ok(GrabPortRequest {
@@ -1853,11 +1853,11 @@ impl UngrabPortRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != UNGRAB_PORT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let (time, remaining) = xproto::Timestamp::try_parse(remaining)?;
         let _ = remaining;
         Ok(UngrabPortRequest {
@@ -1955,11 +1955,11 @@ impl PutVideoRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != PUT_VIDEO_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let (drawable, remaining) = xproto::Drawable::try_parse(remaining)?;
         let (gc, remaining) = xproto::Gcontext::try_parse(remaining)?;
         let (vid_x, remaining) = i16::try_parse(remaining)?;
@@ -2075,11 +2075,11 @@ impl PutStillRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != PUT_STILL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let (drawable, remaining) = xproto::Drawable::try_parse(remaining)?;
         let (gc, remaining) = xproto::Gcontext::try_parse(remaining)?;
         let (vid_x, remaining) = i16::try_parse(remaining)?;
@@ -2195,11 +2195,11 @@ impl GetVideoRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_VIDEO_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let (drawable, remaining) = xproto::Drawable::try_parse(remaining)?;
         let (gc, remaining) = xproto::Gcontext::try_parse(remaining)?;
         let (vid_x, remaining) = i16::try_parse(remaining)?;
@@ -2315,11 +2315,11 @@ impl GetStillRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_STILL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let (drawable, remaining) = xproto::Drawable::try_parse(remaining)?;
         let (gc, remaining) = xproto::Gcontext::try_parse(remaining)?;
         let (vid_x, remaining) = i16::try_parse(remaining)?;
@@ -2397,11 +2397,11 @@ impl StopVideoRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != STOP_VIDEO_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let (drawable, remaining) = xproto::Drawable::try_parse(remaining)?;
         let _ = remaining;
         Ok(StopVideoRequest {
@@ -2461,11 +2461,11 @@ impl SelectVideoNotifyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SELECT_VIDEO_NOTIFY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let (onoff, remaining) = bool::try_parse(remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
@@ -2526,11 +2526,11 @@ impl SelectPortNotifyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SELECT_PORT_NOTIFY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let (onoff, remaining) = bool::try_parse(remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
@@ -2607,11 +2607,11 @@ impl QueryBestSizeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_BEST_SIZE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let (vid_w, remaining) = u16::try_parse(remaining)?;
         let (vid_h, remaining) = u16::try_parse(remaining)?;
         let (drw_w, remaining) = u16::try_parse(remaining)?;
@@ -2751,11 +2751,11 @@ impl SetPortAttributeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_PORT_ATTRIBUTE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let (attribute, remaining) = xproto::Atom::try_parse(remaining)?;
         let (value, remaining) = i32::try_parse(remaining)?;
         let _ = remaining;
@@ -2817,11 +2817,11 @@ impl GetPortAttributeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_PORT_ATTRIBUTE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let (attribute, remaining) = xproto::Atom::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetPortAttributeRequest {
@@ -2936,11 +2936,11 @@ impl QueryPortAttributesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_PORT_ATTRIBUTES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryPortAttributesRequest {
             port,
@@ -3061,11 +3061,11 @@ impl ListImageFormatsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != LIST_IMAGE_FORMATS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(ListImageFormatsRequest {
             port,
@@ -3197,11 +3197,11 @@ impl QueryImageAttributesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_IMAGE_ATTRIBUTES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let (id, remaining) = u32::try_parse(remaining)?;
         let (width, remaining) = u16::try_parse(remaining)?;
         let (height, remaining) = u16::try_parse(remaining)?;
@@ -3400,11 +3400,11 @@ impl<'input> PutImageRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != PUT_IMAGE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let (drawable, remaining) = xproto::Drawable::try_parse(remaining)?;
         let (gc, remaining) = xproto::Gcontext::try_parse(remaining)?;
         let (id, remaining) = u32::try_parse(remaining)?;
@@ -3580,11 +3580,11 @@ impl ShmPutImageRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SHM_PUT_IMAGE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (port, remaining) = Port::try_parse(value)?;
+        let (port, remaining) = Port::try_parse(original_remaining)?;
         let (drawable, remaining) = xproto::Drawable::try_parse(remaining)?;
         let (gc, remaining) = xproto::Gcontext::try_parse(remaining)?;
         let (shmseg, remaining) = shm::Seg::try_parse(remaining)?;

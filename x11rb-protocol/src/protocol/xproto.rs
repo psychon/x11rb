@@ -726,7 +726,7 @@ pub struct SetupRequest {
 impl_debug_if_no_extra_traits!(SetupRequest, "SetupRequest");
 impl TryParse for SetupRequest {
     fn try_parse(remaining: &[u8]) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (byte_order, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let (protocol_major_version, remaining) = u16::try_parse(remaining)?;
@@ -737,13 +737,13 @@ impl TryParse for SetupRequest {
         let (authorization_protocol_name, remaining) = crate::x11_utils::parse_u8_list(remaining, authorization_protocol_name_len.try_to_usize()?)?;
         let authorization_protocol_name = authorization_protocol_name.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (authorization_protocol_data, remaining) = crate::x11_utils::parse_u8_list(remaining, authorization_protocol_data_len.try_to_usize()?)?;
         let authorization_protocol_data = authorization_protocol_data.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let result = SetupRequest { byte_order, protocol_major_version, protocol_minor_version, authorization_protocol_name, authorization_protocol_data };
@@ -999,7 +999,7 @@ pub struct Setup {
 impl_debug_if_no_extra_traits!(Setup, "Setup");
 impl TryParse for Setup {
     fn try_parse(remaining: &[u8]) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (status, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let (protocol_major_version, remaining) = u16::try_parse(remaining)?;
@@ -1023,7 +1023,7 @@ impl TryParse for Setup {
         let (vendor, remaining) = crate::x11_utils::parse_u8_list(remaining, vendor_len.try_to_usize()?)?;
         let vendor = vendor.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (pixmap_formats, remaining) = crate::x11_utils::parse_list::<Format>(remaining, pixmap_formats_len.try_to_usize()?)?;
@@ -7338,14 +7338,14 @@ impl<'input> CreateWindowRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CREATE_WINDOW_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (depth, remaining) = u8::try_parse(remaining)?;
         let _ = remaining;
-        let (wid, remaining) = Window::try_parse(value)?;
+        let (wid, remaining) = Window::try_parse(original_remaining)?;
         let (parent, remaining) = Window::try_parse(remaining)?;
         let (x, remaining) = i16::try_parse(remaining)?;
         let (y, remaining) = i16::try_parse(remaining)?;
@@ -7825,14 +7825,14 @@ impl<'input> ChangeWindowAttributesRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CHANGE_WINDOW_ATTRIBUTES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let (value_mask, remaining) = u32::try_parse(remaining)?;
         let (value_list, remaining) = ChangeWindowAttributesAux::try_parse(remaining, u32::from(value_mask))?;
         let _ = remaining;
@@ -7967,14 +7967,14 @@ impl GetWindowAttributesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_WINDOW_ATTRIBUTES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetWindowAttributesRequest {
             window,
@@ -8221,14 +8221,14 @@ impl DestroyWindowRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != DESTROY_WINDOW_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroyWindowRequest {
             window,
@@ -8280,14 +8280,14 @@ impl DestroySubwindowsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != DESTROY_SUBWINDOWS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroySubwindowsRequest {
             window,
@@ -8422,7 +8422,7 @@ impl ChangeSaveSetRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CHANGE_SAVE_SET_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -8430,7 +8430,7 @@ impl ChangeSaveSetRequest {
         let (mode, remaining) = u8::try_parse(remaining)?;
         let mode = mode.into();
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(ChangeSaveSetRequest {
             mode,
@@ -8529,14 +8529,14 @@ impl ReparentWindowRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != REPARENT_WINDOW_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let (parent, remaining) = Window::try_parse(remaining)?;
         let (x, remaining) = i16::try_parse(remaining)?;
         let (y, remaining) = i16::try_parse(remaining)?;
@@ -8629,14 +8629,14 @@ impl MapWindowRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != MAP_WINDOW_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(MapWindowRequest {
             window,
@@ -8688,14 +8688,14 @@ impl MapSubwindowsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != MAP_SUBWINDOWS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(MapSubwindowsRequest {
             window,
@@ -8768,14 +8768,14 @@ impl UnmapWindowRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != UNMAP_WINDOW_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(UnmapWindowRequest {
             window,
@@ -8827,14 +8827,14 @@ impl UnmapSubwindowsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != UNMAP_SUBWINDOWS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(UnmapSubwindowsRequest {
             window,
@@ -9284,14 +9284,14 @@ impl<'input> ConfigureWindowRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CONFIGURE_WINDOW_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let (value_mask, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (value_list, remaining) = ConfigureWindowAux::try_parse(remaining, u16::from(value_mask))?;
@@ -9432,7 +9432,7 @@ impl CirculateWindowRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CIRCULATE_WINDOW_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -9440,7 +9440,7 @@ impl CirculateWindowRequest {
         let (direction, remaining) = u8::try_parse(remaining)?;
         let direction = direction.into();
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(CirculateWindowRequest {
             direction,
@@ -9529,14 +9529,14 @@ impl GetGeometryRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_GEOMETRY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetGeometryRequest {
             drawable,
@@ -9598,7 +9598,7 @@ impl TryParse for GetGeometryReply {
         let (width, remaining) = u16::try_parse(remaining)?;
         let (height, remaining) = u16::try_parse(remaining)?;
         let (border_width, remaining) = u16::try_parse(remaining)?;
-        let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
+        let remaining = remaining.get(10..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -9610,8 +9610,8 @@ impl TryParse for GetGeometryReply {
     }
 }
 impl Serialize for GetGeometryReply {
-    type Bytes = [u8; 24];
-    fn serialize(&self) -> [u8; 24] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let depth_bytes = self.depth.serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -9647,10 +9647,18 @@ impl Serialize for GetGeometryReply {
             border_width_bytes[1],
             0,
             0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(24);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         self.depth.serialize_into(bytes);
@@ -9662,7 +9670,7 @@ impl Serialize for GetGeometryReply {
         self.width.serialize_into(bytes);
         self.height.serialize_into(bytes);
         self.border_width.serialize_into(bytes);
-        bytes.extend_from_slice(&[0; 2]);
+        bytes.extend_from_slice(&[0; 10]);
     }
 }
 
@@ -9735,14 +9743,14 @@ impl QueryTreeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != QUERY_TREE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryTreeRequest {
             window,
@@ -9920,14 +9928,14 @@ impl<'input> InternAtomRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != INTERN_ATOM_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (only_if_exists, remaining) = bool::try_parse(remaining)?;
         let _ = remaining;
-        let (name_len, remaining) = u16::try_parse(value)?;
+        let (name_len, remaining) = u16::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, name_len.try_to_usize()?)?;
         let _ = remaining;
@@ -9975,6 +9983,7 @@ impl TryParse for InternAtomReply {
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
         let (atom, remaining) = Atom::try_parse(remaining)?;
+        let remaining = remaining.get(20..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -9986,8 +9995,8 @@ impl TryParse for InternAtomReply {
     }
 }
 impl Serialize for InternAtomReply {
-    type Bytes = [u8; 12];
-    fn serialize(&self) -> [u8; 12] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let sequence_bytes = self.sequence.serialize();
         let length_bytes = self.length.serialize();
@@ -10005,16 +10014,37 @@ impl Serialize for InternAtomReply {
             atom_bytes[1],
             atom_bytes[2],
             atom_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(12);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         bytes.extend_from_slice(&[0; 1]);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
         self.atom.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 20]);
     }
 }
 
@@ -10050,14 +10080,14 @@ impl GetAtomNameRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_ATOM_NAME_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (atom, remaining) = Atom::try_parse(value)?;
+        let (atom, remaining) = Atom::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetAtomNameRequest {
             atom,
@@ -10090,6 +10120,7 @@ impl_debug_if_no_extra_traits!(GetAtomNameReply, "GetAtomNameReply");
 impl TryParse for GetAtomNameReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
+        let original_remaining = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -10098,6 +10129,10 @@ impl TryParse for GetAtomNameReply {
         let remaining = remaining.get(22..).ok_or(ParseError::InsufficientData)?;
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, name_len.try_to_usize()?)?;
         let name = name.to_vec();
+        // Align offset to multiple of 4
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
+        let misalignment = (4 - (offset % 4)) % 4;
+        let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -10126,6 +10161,7 @@ impl Serialize for GetAtomNameReply {
         name_len.serialize_into(bytes);
         bytes.extend_from_slice(&[0; 22]);
         bytes.extend_from_slice(&self.name);
+        bytes.extend_from_slice(&[0; 3][..(4 - (bytes.len() % 4)) % 4]);
     }
 }
 impl GetAtomNameReply {
@@ -10328,7 +10364,7 @@ impl<'input> ChangePropertyRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CHANGE_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -10336,7 +10372,7 @@ impl<'input> ChangePropertyRequest<'input> {
         let (mode, remaining) = u8::try_parse(remaining)?;
         let mode = mode.into();
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let (property, remaining) = Atom::try_parse(remaining)?;
         let (type_, remaining) = Atom::try_parse(remaining)?;
         let (format, remaining) = u8::try_parse(remaining)?;
@@ -10418,14 +10454,14 @@ impl DeletePropertyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != DELETE_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let (property, remaining) = Atom::try_parse(remaining)?;
         let _ = remaining;
         Ok(DeletePropertyRequest {
@@ -10561,7 +10597,8 @@ pub const GET_PROPERTY_REQUEST: u8 = 20;
 ///
 ///     // TODO: a reasonable long_length for WM_NAME?
 ///     cookie = xcb_get_property(c, 0, window, property, type, 0, 0);
-///     if ((reply = xcb_get_property_reply(c, cookie, NULL))) {
+///     if ((reply = xcb_get_property_reply(c, cookie, NULL))
+///         && reply->type == XCB_ATOM_STRING) {
 ///         int len = xcb_get_property_value_length(reply);
 ///         if (len == 0) {
 ///             printf("TODO\\n");
@@ -10630,14 +10667,14 @@ impl GetPropertyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_PROPERTY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (delete, remaining) = bool::try_parse(remaining)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let (property, remaining) = Atom::try_parse(remaining)?;
         let (type_, remaining) = Atom::try_parse(remaining)?;
         let (long_offset, remaining) = u32::try_parse(remaining)?;
@@ -10829,11 +10866,17 @@ impl GetPropertyReply {
 /// * `format` - Specifies whether the data should be viewed as a list of 8-bit, 16-bit, or
 ///   32-bit quantities. Possible values are 8, 16, and 32. This information allows
 ///   the X server to correctly perform byte-swap operations as necessary.
-/// * `type` - The actual type of the property (an atom).
+///   If the specified property does not exist for the specified window,
+///   the value is 0.
+/// * `type` - The actual type of the property (an atom).  If the specified property does not
+///   exist for the specified window, the type is `XCB_NONE`.
 /// * `bytes_after` - The number of bytes remaining to be read in the property if a partial read was
-///   performed.
-/// * `value_len` - The length of value. You should use the corresponding accessor instead of this
-///   field.
+///   performed. If the specified property does not exist for the specified window,
+///   the value is 0.
+/// * `value_len` - The length of value, in the units specified by the format.
+///   You should use the corresponding accessor instead of this field.
+///   If the specified property does not exist for the specified window,
+///   the length is 0.
 #[derive(Clone, Default)]
 #[cfg_attr(feature = "extra-traits", derive(Debug, PartialEq, Eq, PartialOrd, Ord, Hash))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -10850,6 +10893,7 @@ impl_debug_if_no_extra_traits!(GetPropertyReply, "GetPropertyReply");
 impl TryParse for GetPropertyReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
+        let original_remaining = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let (format, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -10860,6 +10904,10 @@ impl TryParse for GetPropertyReply {
         let remaining = remaining.get(12..).ok_or(ParseError::InsufficientData)?;
         let (value, remaining) = crate::x11_utils::parse_u8_list(remaining, u32::from(value_len).checked_mul(u32::from(format).checked_div(8u32).ok_or(ParseError::InvalidExpression)?).ok_or(ParseError::InvalidExpression)?.try_to_usize()?)?;
         let value = value.to_vec();
+        // Align offset to multiple of 4
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
+        let misalignment = (4 - (offset % 4)) % 4;
+        let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -10890,6 +10938,7 @@ impl Serialize for GetPropertyReply {
         bytes.extend_from_slice(&[0; 12]);
         assert_eq!(self.value.len(), usize::try_from(u32::from(self.value_len).checked_mul(u32::from(self.format).checked_div(8u32).unwrap()).unwrap()).unwrap(), "`value` has an incorrect length");
         bytes.extend_from_slice(&self.value);
+        bytes.extend_from_slice(&[0; 3][..(4 - (bytes.len() % 4)) % 4]);
     }
 }
 
@@ -10925,14 +10974,14 @@ impl ListPropertiesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != LIST_PROPERTIES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(ListPropertiesRequest {
             window,
@@ -11091,14 +11140,14 @@ impl SetSelectionOwnerRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != SET_SELECTION_OWNER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (owner, remaining) = Window::try_parse(value)?;
+        let (owner, remaining) = Window::try_parse(original_remaining)?;
         let (selection, remaining) = Atom::try_parse(remaining)?;
         let (time, remaining) = Timestamp::try_parse(remaining)?;
         let _ = remaining;
@@ -11171,14 +11220,14 @@ impl GetSelectionOwnerRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_SELECTION_OWNER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (selection, remaining) = Atom::try_parse(value)?;
+        let (selection, remaining) = Atom::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetSelectionOwnerRequest {
             selection,
@@ -11219,6 +11268,7 @@ impl TryParse for GetSelectionOwnerReply {
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
         let (owner, remaining) = Window::try_parse(remaining)?;
+        let remaining = remaining.get(20..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -11230,8 +11280,8 @@ impl TryParse for GetSelectionOwnerReply {
     }
 }
 impl Serialize for GetSelectionOwnerReply {
-    type Bytes = [u8; 12];
-    fn serialize(&self) -> [u8; 12] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let sequence_bytes = self.sequence.serialize();
         let length_bytes = self.length.serialize();
@@ -11249,16 +11299,37 @@ impl Serialize for GetSelectionOwnerReply {
             owner_bytes[1],
             owner_bytes[2],
             owner_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(12);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         bytes.extend_from_slice(&[0; 1]);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
         self.owner.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 20]);
     }
 }
 
@@ -11318,14 +11389,14 @@ impl ConvertSelectionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CONVERT_SELECTION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (requestor, remaining) = Window::try_parse(value)?;
+        let (requestor, remaining) = Window::try_parse(original_remaining)?;
         let (selection, remaining) = Atom::try_parse(remaining)?;
         let (target, remaining) = Atom::try_parse(remaining)?;
         let (property, remaining) = Atom::try_parse(remaining)?;
@@ -11539,14 +11610,14 @@ impl<'input> SendEventRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != SEND_EVENT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (propagate, remaining) = bool::try_parse(remaining)?;
         let _ = remaining;
-        let (destination, remaining) = Window::try_parse(value)?;
+        let (destination, remaining) = Window::try_parse(original_remaining)?;
         let (event_mask, remaining) = u32::try_parse(remaining)?;
         let event_mask = event_mask.into();
         let (event, remaining) = crate::x11_utils::parse_u8_array_ref::<32>(remaining)?;
@@ -11901,14 +11972,14 @@ impl GrabPointerRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GRAB_POINTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (owner_events, remaining) = bool::try_parse(remaining)?;
         let _ = remaining;
-        let (grab_window, remaining) = Window::try_parse(value)?;
+        let (grab_window, remaining) = Window::try_parse(original_remaining)?;
         let (event_mask, remaining) = u16::try_parse(remaining)?;
         let event_mask = event_mask.into();
         let (pointer_mode, remaining) = u8::try_parse(remaining)?;
@@ -11961,6 +12032,7 @@ impl TryParse for GrabPointerReply {
         let (status, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
+        let remaining = remaining.get(24..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -11973,8 +12045,8 @@ impl TryParse for GrabPointerReply {
     }
 }
 impl Serialize for GrabPointerReply {
-    type Bytes = [u8; 8];
-    fn serialize(&self) -> [u8; 8] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let status_bytes = u8::from(self.status).serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -11988,15 +12060,40 @@ impl Serialize for GrabPointerReply {
             length_bytes[1],
             length_bytes[2],
             length_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(8);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         u8::from(self.status).serialize_into(bytes);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 24]);
     }
 }
 
@@ -12055,14 +12152,14 @@ impl UngrabPointerRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != UNGRAB_POINTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (time, remaining) = Timestamp::try_parse(value)?;
+        let (time, remaining) = Timestamp::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(UngrabPointerRequest {
             time,
@@ -12288,14 +12385,14 @@ impl GrabButtonRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GRAB_BUTTON_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (owner_events, remaining) = bool::try_parse(remaining)?;
         let _ = remaining;
-        let (grab_window, remaining) = Window::try_parse(value)?;
+        let (grab_window, remaining) = Window::try_parse(original_remaining)?;
         let (event_mask, remaining) = u16::try_parse(remaining)?;
         let event_mask = event_mask.into();
         let (pointer_mode, remaining) = u8::try_parse(remaining)?;
@@ -12376,7 +12473,7 @@ impl UngrabButtonRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != UNGRAB_BUTTON_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -12384,7 +12481,7 @@ impl UngrabButtonRequest {
         let (button, remaining) = u8::try_parse(remaining)?;
         let button = button.into();
         let _ = remaining;
-        let (grab_window, remaining) = Window::try_parse(value)?;
+        let (grab_window, remaining) = Window::try_parse(original_remaining)?;
         let (modifiers, remaining) = u16::try_parse(remaining)?;
         let modifiers = modifiers.into();
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
@@ -12453,14 +12550,14 @@ impl ChangeActivePointerGrabRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CHANGE_ACTIVE_POINTER_GRAB_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (cursor, remaining) = Cursor::try_parse(value)?;
+        let (cursor, remaining) = Cursor::try_parse(original_remaining)?;
         let (time, remaining) = Timestamp::try_parse(remaining)?;
         let (event_mask, remaining) = u16::try_parse(remaining)?;
         let event_mask = event_mask.into();
@@ -12596,14 +12693,14 @@ impl GrabKeyboardRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GRAB_KEYBOARD_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (owner_events, remaining) = bool::try_parse(remaining)?;
         let _ = remaining;
-        let (grab_window, remaining) = Window::try_parse(value)?;
+        let (grab_window, remaining) = Window::try_parse(original_remaining)?;
         let (time, remaining) = Timestamp::try_parse(remaining)?;
         let (pointer_mode, remaining) = u8::try_parse(remaining)?;
         let pointer_mode = pointer_mode.into();
@@ -12650,6 +12747,7 @@ impl TryParse for GrabKeyboardReply {
         let (status, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
+        let remaining = remaining.get(24..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -12662,8 +12760,8 @@ impl TryParse for GrabKeyboardReply {
     }
 }
 impl Serialize for GrabKeyboardReply {
-    type Bytes = [u8; 8];
-    fn serialize(&self) -> [u8; 8] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let status_bytes = u8::from(self.status).serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -12677,15 +12775,40 @@ impl Serialize for GrabKeyboardReply {
             length_bytes[1],
             length_bytes[2],
             length_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(8);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         u8::from(self.status).serialize_into(bytes);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 24]);
     }
 }
 
@@ -12721,14 +12844,14 @@ impl UngrabKeyboardRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != UNGRAB_KEYBOARD_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (time, remaining) = Timestamp::try_parse(value)?;
+        let (time, remaining) = Timestamp::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(UngrabKeyboardRequest {
             time,
@@ -12914,14 +13037,14 @@ impl GrabKeyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GRAB_KEY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (owner_events, remaining) = bool::try_parse(remaining)?;
         let _ = remaining;
-        let (grab_window, remaining) = Window::try_parse(value)?;
+        let (grab_window, remaining) = Window::try_parse(original_remaining)?;
         let (modifiers, remaining) = u16::try_parse(remaining)?;
         let modifiers = modifiers.into();
         let (key, remaining) = Keycode::try_parse(remaining)?;
@@ -13019,14 +13142,14 @@ impl UngrabKeyRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != UNGRAB_KEY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (key, remaining) = Keycode::try_parse(remaining)?;
         let _ = remaining;
-        let (grab_window, remaining) = Window::try_parse(value)?;
+        let (grab_window, remaining) = Window::try_parse(original_remaining)?;
         let (modifiers, remaining) = u16::try_parse(remaining)?;
         let modifiers = modifiers.into();
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
@@ -13233,7 +13356,7 @@ impl AllowEventsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != ALLOW_EVENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -13241,7 +13364,7 @@ impl AllowEventsRequest {
         let (mode, remaining) = u8::try_parse(remaining)?;
         let mode = mode.into();
         let _ = remaining;
-        let (time, remaining) = Timestamp::try_parse(value)?;
+        let (time, remaining) = Timestamp::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(AllowEventsRequest {
             mode,
@@ -13287,14 +13410,14 @@ impl GrabServerRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GRAB_SERVER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(GrabServerRequest
         )
     }
@@ -13337,14 +13460,14 @@ impl UngrabServerRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != UNGRAB_SERVER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(UngrabServerRequest
         )
     }
@@ -13407,14 +13530,14 @@ impl QueryPointerRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != QUERY_POINTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryPointerRequest {
             window,
@@ -13484,7 +13607,7 @@ impl TryParse for QueryPointerReply {
         let (win_x, remaining) = i16::try_parse(remaining)?;
         let (win_y, remaining) = i16::try_parse(remaining)?;
         let (mask, remaining) = u16::try_parse(remaining)?;
-        let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
+        let remaining = remaining.get(6..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -13497,8 +13620,8 @@ impl TryParse for QueryPointerReply {
     }
 }
 impl Serialize for QueryPointerReply {
-    type Bytes = [u8; 28];
-    fn serialize(&self) -> [u8; 28] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let same_screen_bytes = self.same_screen.serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -13539,10 +13662,14 @@ impl Serialize for QueryPointerReply {
             mask_bytes[1],
             0,
             0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(28);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         self.same_screen.serialize_into(bytes);
@@ -13555,7 +13682,7 @@ impl Serialize for QueryPointerReply {
         self.win_x.serialize_into(bytes);
         self.win_y.serialize_into(bytes);
         u16::from(self.mask).serialize_into(bytes);
-        bytes.extend_from_slice(&[0; 2]);
+        bytes.extend_from_slice(&[0; 6]);
     }
 }
 
@@ -13646,14 +13773,14 @@ impl GetMotionEventsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_MOTION_EVENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let (start, remaining) = Timestamp::try_parse(remaining)?;
         let (stop, remaining) = Timestamp::try_parse(remaining)?;
         let _ = remaining;
@@ -13789,14 +13916,14 @@ impl TranslateCoordinatesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != TRANSLATE_COORDINATES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (src_window, remaining) = Window::try_parse(value)?;
+        let (src_window, remaining) = Window::try_parse(original_remaining)?;
         let (dst_window, remaining) = Window::try_parse(remaining)?;
         let (src_x, remaining) = i16::try_parse(remaining)?;
         let (src_y, remaining) = i16::try_parse(remaining)?;
@@ -13845,6 +13972,7 @@ impl TryParse for TranslateCoordinatesReply {
         let (child, remaining) = Window::try_parse(remaining)?;
         let (dst_x, remaining) = i16::try_parse(remaining)?;
         let (dst_y, remaining) = i16::try_parse(remaining)?;
+        let remaining = remaining.get(16..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -13856,8 +13984,8 @@ impl TryParse for TranslateCoordinatesReply {
     }
 }
 impl Serialize for TranslateCoordinatesReply {
-    type Bytes = [u8; 16];
-    fn serialize(&self) -> [u8; 16] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let same_screen_bytes = self.same_screen.serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -13882,10 +14010,26 @@ impl Serialize for TranslateCoordinatesReply {
             dst_x_bytes[1],
             dst_y_bytes[0],
             dst_y_bytes[1],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(16);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         self.same_screen.serialize_into(bytes);
@@ -13894,6 +14038,7 @@ impl Serialize for TranslateCoordinatesReply {
         self.child.serialize_into(bytes);
         self.dst_x.serialize_into(bytes);
         self.dst_y.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 16]);
     }
 }
 
@@ -13991,14 +14136,14 @@ impl WarpPointerRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != WARP_POINTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (src_window, remaining) = Window::try_parse(value)?;
+        let (src_window, remaining) = Window::try_parse(original_remaining)?;
         let (dst_window, remaining) = Window::try_parse(remaining)?;
         let (src_x, remaining) = i16::try_parse(remaining)?;
         let (src_y, remaining) = i16::try_parse(remaining)?;
@@ -14179,7 +14324,7 @@ impl SetInputFocusRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != SET_INPUT_FOCUS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -14187,7 +14332,7 @@ impl SetInputFocusRequest {
         let (revert_to, remaining) = u8::try_parse(remaining)?;
         let revert_to = revert_to.into();
         let _ = remaining;
-        let (focus, remaining) = Window::try_parse(value)?;
+        let (focus, remaining) = Window::try_parse(original_remaining)?;
         let (time, remaining) = Timestamp::try_parse(remaining)?;
         let _ = remaining;
         Ok(SetInputFocusRequest {
@@ -14235,14 +14380,14 @@ impl GetInputFocusRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_INPUT_FOCUS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetInputFocusRequest
         )
     }
@@ -14279,6 +14424,7 @@ impl TryParse for GetInputFocusReply {
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
         let (focus, remaining) = Window::try_parse(remaining)?;
+        let remaining = remaining.get(20..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -14291,8 +14437,8 @@ impl TryParse for GetInputFocusReply {
     }
 }
 impl Serialize for GetInputFocusReply {
-    type Bytes = [u8; 12];
-    fn serialize(&self) -> [u8; 12] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let revert_to_bytes = u8::from(self.revert_to).serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -14311,16 +14457,37 @@ impl Serialize for GetInputFocusReply {
             focus_bytes[1],
             focus_bytes[2],
             focus_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(12);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         u8::from(self.revert_to).serialize_into(bytes);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
         self.focus.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 20]);
     }
 }
 
@@ -14349,14 +14516,14 @@ impl QueryKeymapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != QUERY_KEYMAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(QueryKeymapRequest
         )
     }
@@ -14523,14 +14690,14 @@ impl<'input> OpenFontRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != OPEN_FONT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (fid, remaining) = Font::try_parse(value)?;
+        let (fid, remaining) = Font::try_parse(original_remaining)?;
         let (name_len, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, name_len.try_to_usize()?)?;
@@ -14593,14 +14760,14 @@ impl CloseFontRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CLOSE_FONT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (font, remaining) = Font::try_parse(value)?;
+        let (font, remaining) = Font::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(CloseFontRequest {
             font,
@@ -14816,14 +14983,14 @@ impl QueryFontRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != QUERY_FONT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (font, remaining) = Fontable::try_parse(value)?;
+        let (font, remaining) = Fontable::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryFontRequest {
             font,
@@ -15049,14 +15216,14 @@ impl<'input> QueryTextExtentsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != QUERY_TEXT_EXTENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (odd_length, remaining) = bool::try_parse(remaining)?;
         let _ = remaining;
-        let (font, remaining) = Fontable::try_parse(value)?;
+        let (font, remaining) = Fontable::try_parse(original_remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
         let mut string = Vec::new();
@@ -15129,6 +15296,7 @@ impl TryParse for QueryTextExtentsReply {
         let (overall_width, remaining) = i32::try_parse(remaining)?;
         let (overall_left, remaining) = i32::try_parse(remaining)?;
         let (overall_right, remaining) = i32::try_parse(remaining)?;
+        let remaining = remaining.get(4..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -15141,8 +15309,8 @@ impl TryParse for QueryTextExtentsReply {
     }
 }
 impl Serialize for QueryTextExtentsReply {
-    type Bytes = [u8; 28];
-    fn serialize(&self) -> [u8; 28] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let draw_direction_bytes = u8::from(self.draw_direction).serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -15183,10 +15351,14 @@ impl Serialize for QueryTextExtentsReply {
             overall_right_bytes[1],
             overall_right_bytes[2],
             overall_right_bytes[3],
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(28);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         u8::from(self.draw_direction).serialize_into(bytes);
@@ -15199,6 +15371,7 @@ impl Serialize for QueryTextExtentsReply {
         self.overall_width.serialize_into(bytes);
         self.overall_left.serialize_into(bytes);
         self.overall_right.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 4]);
     }
 }
 
@@ -15297,14 +15470,14 @@ impl<'input> ListFontsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != LIST_FONTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (max_names, remaining) = u16::try_parse(value)?;
+        let (max_names, remaining) = u16::try_parse(original_remaining)?;
         let (pattern_len, remaining) = u16::try_parse(remaining)?;
         let (pattern, remaining) = crate::x11_utils::parse_u8_list(remaining, pattern_len.try_to_usize()?)?;
         let _ = remaining;
@@ -15349,6 +15522,7 @@ impl_debug_if_no_extra_traits!(ListFontsReply, "ListFontsReply");
 impl TryParse for ListFontsReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
+        let original_remaining = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -15356,6 +15530,10 @@ impl TryParse for ListFontsReply {
         let (names_len, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(22..).ok_or(ParseError::InsufficientData)?;
         let (names, remaining) = crate::x11_utils::parse_list::<Str>(remaining, names_len.try_to_usize()?)?;
+        // Align offset to multiple of 4
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
+        let misalignment = (4 - (offset % 4)) % 4;
+        let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -15384,6 +15562,7 @@ impl Serialize for ListFontsReply {
         names_len.serialize_into(bytes);
         bytes.extend_from_slice(&[0; 22]);
         self.names.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 3][..(4 - (bytes.len() % 4)) % 4]);
     }
 }
 impl ListFontsReply {
@@ -15452,14 +15631,14 @@ impl<'input> ListFontsWithInfoRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != LIST_FONTS_WITH_INFO_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (max_names, remaining) = u16::try_parse(value)?;
+        let (max_names, remaining) = u16::try_parse(original_remaining)?;
         let (pattern_len, remaining) = u16::try_parse(remaining)?;
         let (pattern, remaining) = crate::x11_utils::parse_u8_list(remaining, pattern_len.try_to_usize()?)?;
         let _ = remaining;
@@ -15663,14 +15842,14 @@ impl<'input> SetFontPathRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != SET_FONT_PATH_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (font_qty, remaining) = u16::try_parse(value)?;
+        let (font_qty, remaining) = u16::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (font, remaining) = crate::x11_utils::parse_list::<Str>(remaining, font_qty.try_to_usize()?)?;
         let _ = remaining;
@@ -15723,14 +15902,14 @@ impl GetFontPathRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_FONT_PATH_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetFontPathRequest
         )
     }
@@ -15761,6 +15940,7 @@ impl_debug_if_no_extra_traits!(GetFontPathReply, "GetFontPathReply");
 impl TryParse for GetFontPathReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
+        let original_remaining = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -15768,6 +15948,10 @@ impl TryParse for GetFontPathReply {
         let (path_len, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(22..).ok_or(ParseError::InsufficientData)?;
         let (path, remaining) = crate::x11_utils::parse_list::<Str>(remaining, path_len.try_to_usize()?)?;
+        // Align offset to multiple of 4
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
+        let misalignment = (4 - (offset % 4)) % 4;
+        let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -15796,6 +15980,7 @@ impl Serialize for GetFontPathReply {
         path_len.serialize_into(bytes);
         bytes.extend_from_slice(&[0; 22]);
         self.path.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 3][..(4 - (bytes.len() % 4)) % 4]);
     }
 }
 impl GetFontPathReply {
@@ -15885,14 +16070,14 @@ impl CreatePixmapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CREATE_PIXMAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (depth, remaining) = u8::try_parse(remaining)?;
         let _ = remaining;
-        let (pid, remaining) = Pixmap::try_parse(value)?;
+        let (pid, remaining) = Pixmap::try_parse(original_remaining)?;
         let (drawable, remaining) = Drawable::try_parse(remaining)?;
         let (width, remaining) = u16::try_parse(remaining)?;
         let (height, remaining) = u16::try_parse(remaining)?;
@@ -15963,14 +16148,14 @@ impl FreePixmapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != FREE_PIXMAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (pixmap, remaining) = Pixmap::try_parse(value)?;
+        let (pixmap, remaining) = Pixmap::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(FreePixmapRequest {
             pixmap,
@@ -17201,14 +17386,14 @@ impl<'input> CreateGCRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CREATE_GC_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (cid, remaining) = Gcontext::try_parse(value)?;
+        let (cid, remaining) = Gcontext::try_parse(original_remaining)?;
         let (drawable, remaining) = Drawable::try_parse(remaining)?;
         let (value_mask, remaining) = u32::try_parse(remaining)?;
         let (value_list, remaining) = CreateGCAux::try_parse(remaining, u32::from(value_mask))?;
@@ -17859,14 +18044,14 @@ impl<'input> ChangeGCRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CHANGE_GC_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (gc, remaining) = Gcontext::try_parse(value)?;
+        let (gc, remaining) = Gcontext::try_parse(original_remaining)?;
         let (value_mask, remaining) = u32::try_parse(remaining)?;
         let (value_list, remaining) = ChangeGCAux::try_parse(remaining, u32::from(value_mask))?;
         let _ = remaining;
@@ -17940,14 +18125,14 @@ impl CopyGCRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != COPY_GC_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (src_gc, remaining) = Gcontext::try_parse(value)?;
+        let (src_gc, remaining) = Gcontext::try_parse(original_remaining)?;
         let (dst_gc, remaining) = Gcontext::try_parse(remaining)?;
         let (value_mask, remaining) = u32::try_parse(remaining)?;
         let value_mask = value_mask.into();
@@ -18016,14 +18201,14 @@ impl<'input> SetDashesRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != SET_DASHES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (gc, remaining) = Gcontext::try_parse(value)?;
+        let (gc, remaining) = Gcontext::try_parse(original_remaining)?;
         let (dash_offset, remaining) = u16::try_parse(remaining)?;
         let (dashes_len, remaining) = u16::try_parse(remaining)?;
         let (dashes, remaining) = crate::x11_utils::parse_u8_list(remaining, dashes_len.try_to_usize()?)?;
@@ -18166,7 +18351,7 @@ impl<'input> SetClipRectanglesRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != SET_CLIP_RECTANGLES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -18174,7 +18359,7 @@ impl<'input> SetClipRectanglesRequest<'input> {
         let (ordering, remaining) = u8::try_parse(remaining)?;
         let ordering = ordering.into();
         let _ = remaining;
-        let (gc, remaining) = Gcontext::try_parse(value)?;
+        let (gc, remaining) = Gcontext::try_parse(original_remaining)?;
         let (clip_x_origin, remaining) = i16::try_parse(remaining)?;
         let (clip_y_origin, remaining) = i16::try_parse(remaining)?;
         let mut remaining = remaining;
@@ -18261,14 +18446,14 @@ impl FreeGCRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != FREE_GC_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (gc, remaining) = Gcontext::try_parse(value)?;
+        let (gc, remaining) = Gcontext::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(FreeGCRequest {
             gc,
@@ -18338,14 +18523,14 @@ impl ClearAreaRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CLEAR_AREA_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (exposures, remaining) = bool::try_parse(remaining)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let (x, remaining) = i16::try_parse(remaining)?;
         let (y, remaining) = i16::try_parse(remaining)?;
         let (width, remaining) = u16::try_parse(remaining)?;
@@ -18463,14 +18648,14 @@ impl CopyAreaRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != COPY_AREA_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (src_drawable, remaining) = Drawable::try_parse(value)?;
+        let (src_drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (dst_drawable, remaining) = Drawable::try_parse(remaining)?;
         let (gc, remaining) = Gcontext::try_parse(remaining)?;
         let (src_x, remaining) = i16::try_parse(remaining)?;
@@ -18580,14 +18765,14 @@ impl CopyPlaneRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != COPY_PLANE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (src_drawable, remaining) = Drawable::try_parse(value)?;
+        let (src_drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (dst_drawable, remaining) = Drawable::try_parse(remaining)?;
         let (gc, remaining) = Gcontext::try_parse(remaining)?;
         let (src_x, remaining) = i16::try_parse(remaining)?;
@@ -18733,7 +18918,7 @@ impl<'input> PolyPointRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != POLY_POINT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -18741,7 +18926,7 @@ impl<'input> PolyPointRequest<'input> {
         let (coordinate_mode, remaining) = u8::try_parse(remaining)?;
         let coordinate_mode = coordinate_mode.into();
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (gc, remaining) = Gcontext::try_parse(remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
@@ -18866,7 +19051,7 @@ impl<'input> PolyLineRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != POLY_LINE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -18874,7 +19059,7 @@ impl<'input> PolyLineRequest<'input> {
         let (coordinate_mode, remaining) = u8::try_parse(remaining)?;
         let coordinate_mode = coordinate_mode.into();
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (gc, remaining) = Gcontext::try_parse(remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
@@ -19031,14 +19216,14 @@ impl<'input> PolySegmentRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != POLY_SEGMENT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (gc, remaining) = Gcontext::try_parse(remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
@@ -19120,14 +19305,14 @@ impl<'input> PolyRectangleRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != POLY_RECTANGLE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (gc, remaining) = Gcontext::try_parse(remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
@@ -19209,14 +19394,14 @@ impl<'input> PolyArcRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != POLY_ARC_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (gc, remaining) = Gcontext::try_parse(remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
@@ -19367,14 +19552,14 @@ impl<'input> FillPolyRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != FILL_POLY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (gc, remaining) = Gcontext::try_parse(remaining)?;
         let (shape, remaining) = u8::try_parse(remaining)?;
         let shape = shape.into();
@@ -19490,14 +19675,14 @@ impl<'input> PolyFillRectangleRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != POLY_FILL_RECTANGLE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (gc, remaining) = Gcontext::try_parse(remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
@@ -19579,14 +19764,14 @@ impl<'input> PolyFillArcRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != POLY_FILL_ARC_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (gc, remaining) = Gcontext::try_parse(remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
@@ -19754,7 +19939,7 @@ impl<'input> PutImageRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != PUT_IMAGE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -19762,7 +19947,7 @@ impl<'input> PutImageRequest<'input> {
         let (format, remaining) = u8::try_parse(remaining)?;
         let format = format.into();
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (gc, remaining) = Gcontext::try_parse(remaining)?;
         let (width, remaining) = u16::try_parse(remaining)?;
         let (height, remaining) = u16::try_parse(remaining)?;
@@ -19871,7 +20056,7 @@ impl GetImageRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_IMAGE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -19879,7 +20064,7 @@ impl GetImageRequest {
         let (format, remaining) = u8::try_parse(remaining)?;
         let format = format.into();
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (x, remaining) = i16::try_parse(remaining)?;
         let (y, remaining) = i16::try_parse(remaining)?;
         let (width, remaining) = u16::try_parse(remaining)?;
@@ -19924,6 +20109,7 @@ impl_debug_if_no_extra_traits!(GetImageReply, "GetImageReply");
 impl TryParse for GetImageReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
+        let original_remaining = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let (depth, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -19932,6 +20118,10 @@ impl TryParse for GetImageReply {
         let remaining = remaining.get(20..).ok_or(ParseError::InsufficientData)?;
         let (data, remaining) = crate::x11_utils::parse_u8_list(remaining, u32::from(length).checked_mul(4u32).ok_or(ParseError::InvalidExpression)?.try_to_usize()?)?;
         let data = data.to_vec();
+        // Align offset to multiple of 4
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
+        let misalignment = (4 - (offset % 4)) % 4;
+        let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -19961,6 +20151,7 @@ impl Serialize for GetImageReply {
         self.visual.serialize_into(bytes);
         bytes.extend_from_slice(&[0; 20]);
         bytes.extend_from_slice(&self.data);
+        bytes.extend_from_slice(&[0; 3][..(4 - (bytes.len() % 4)) % 4]);
     }
 }
 impl GetImageReply {
@@ -20030,14 +20221,14 @@ impl<'input> PolyText8Request<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != POLY_TEXT8_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (gc, remaining) = Gcontext::try_parse(remaining)?;
         let (x, remaining) = i16::try_parse(remaining)?;
         let (y, remaining) = i16::try_parse(remaining)?;
@@ -20125,14 +20316,14 @@ impl<'input> PolyText16Request<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != POLY_TEXT16_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (gc, remaining) = Gcontext::try_parse(remaining)?;
         let (x, remaining) = i16::try_parse(remaining)?;
         let (y, remaining) = i16::try_parse(remaining)?;
@@ -20254,14 +20445,14 @@ impl<'input> ImageText8Request<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != IMAGE_TEXT8_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (string_len, remaining) = u8::try_parse(remaining)?;
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (gc, remaining) = Gcontext::try_parse(remaining)?;
         let (x, remaining) = i16::try_parse(remaining)?;
         let (y, remaining) = i16::try_parse(remaining)?;
@@ -20385,14 +20576,14 @@ impl<'input> ImageText16Request<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != IMAGE_TEXT16_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (string_len, remaining) = u8::try_parse(remaining)?;
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (gc, remaining) = Gcontext::try_parse(remaining)?;
         let (x, remaining) = i16::try_parse(remaining)?;
         let (y, remaining) = i16::try_parse(remaining)?;
@@ -20535,7 +20726,7 @@ impl CreateColormapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CREATE_COLORMAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -20543,7 +20734,7 @@ impl CreateColormapRequest {
         let (alloc, remaining) = u8::try_parse(remaining)?;
         let alloc = alloc.into();
         let _ = remaining;
-        let (mid, remaining) = Colormap::try_parse(value)?;
+        let (mid, remaining) = Colormap::try_parse(original_remaining)?;
         let (window, remaining) = Window::try_parse(remaining)?;
         let (visual, remaining) = Visualid::try_parse(remaining)?;
         let _ = remaining;
@@ -20600,14 +20791,14 @@ impl FreeColormapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != FREE_COLORMAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (cmap, remaining) = Colormap::try_parse(value)?;
+        let (cmap, remaining) = Colormap::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(FreeColormapRequest {
             cmap,
@@ -20665,14 +20856,14 @@ impl CopyColormapAndFreeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != COPY_COLORMAP_AND_FREE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (mid, remaining) = Colormap::try_parse(value)?;
+        let (mid, remaining) = Colormap::try_parse(original_remaining)?;
         let (src_cmap, remaining) = Colormap::try_parse(remaining)?;
         let _ = remaining;
         Ok(CopyColormapAndFreeRequest {
@@ -20726,14 +20917,14 @@ impl InstallColormapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != INSTALL_COLORMAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (cmap, remaining) = Colormap::try_parse(value)?;
+        let (cmap, remaining) = Colormap::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(InstallColormapRequest {
             cmap,
@@ -20785,14 +20976,14 @@ impl UninstallColormapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != UNINSTALL_COLORMAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (cmap, remaining) = Colormap::try_parse(value)?;
+        let (cmap, remaining) = Colormap::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(UninstallColormapRequest {
             cmap,
@@ -20844,14 +21035,14 @@ impl ListInstalledColormapsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != LIST_INSTALLED_COLORMAPS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(ListInstalledColormapsRequest {
             window,
@@ -21001,14 +21192,14 @@ impl AllocColorRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != ALLOC_COLOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (cmap, remaining) = Colormap::try_parse(value)?;
+        let (cmap, remaining) = Colormap::try_parse(original_remaining)?;
         let (red, remaining) = u16::try_parse(remaining)?;
         let (green, remaining) = u16::try_parse(remaining)?;
         let (blue, remaining) = u16::try_parse(remaining)?;
@@ -21060,6 +21251,7 @@ impl TryParse for AllocColorReply {
         let (blue, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (pixel, remaining) = u32::try_parse(remaining)?;
+        let remaining = remaining.get(12..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -21071,8 +21263,8 @@ impl TryParse for AllocColorReply {
     }
 }
 impl Serialize for AllocColorReply {
-    type Bytes = [u8; 20];
-    fn serialize(&self) -> [u8; 20] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let sequence_bytes = self.sequence.serialize();
         let length_bytes = self.length.serialize();
@@ -21101,10 +21293,22 @@ impl Serialize for AllocColorReply {
             pixel_bytes[1],
             pixel_bytes[2],
             pixel_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(20);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         bytes.extend_from_slice(&[0; 1]);
@@ -21115,6 +21319,7 @@ impl Serialize for AllocColorReply {
         self.blue.serialize_into(bytes);
         bytes.extend_from_slice(&[0; 2]);
         self.pixel.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 12]);
     }
 }
 
@@ -21160,14 +21365,14 @@ impl<'input> AllocNamedColorRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != ALLOC_NAMED_COLOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (cmap, remaining) = Colormap::try_parse(value)?;
+        let (cmap, remaining) = Colormap::try_parse(original_remaining)?;
         let (name_len, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, name_len.try_to_usize()?)?;
@@ -21228,6 +21433,7 @@ impl TryParse for AllocNamedColorReply {
         let (visual_red, remaining) = u16::try_parse(remaining)?;
         let (visual_green, remaining) = u16::try_parse(remaining)?;
         let (visual_blue, remaining) = u16::try_parse(remaining)?;
+        let remaining = remaining.get(8..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -21239,8 +21445,8 @@ impl TryParse for AllocNamedColorReply {
     }
 }
 impl Serialize for AllocNamedColorReply {
-    type Bytes = [u8; 24];
-    fn serialize(&self) -> [u8; 24] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let sequence_bytes = self.sequence.serialize();
         let length_bytes = self.length.serialize();
@@ -21276,10 +21482,18 @@ impl Serialize for AllocNamedColorReply {
             visual_green_bytes[1],
             visual_blue_bytes[0],
             visual_blue_bytes[1],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(24);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         bytes.extend_from_slice(&[0; 1]);
@@ -21292,6 +21506,7 @@ impl Serialize for AllocNamedColorReply {
         self.visual_red.serialize_into(bytes);
         self.visual_green.serialize_into(bytes);
         self.visual_blue.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 8]);
     }
 }
 
@@ -21337,14 +21552,14 @@ impl AllocColorCellsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != ALLOC_COLOR_CELLS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (contiguous, remaining) = bool::try_parse(remaining)?;
         let _ = remaining;
-        let (cmap, remaining) = Colormap::try_parse(value)?;
+        let (cmap, remaining) = Colormap::try_parse(original_remaining)?;
         let (colors, remaining) = u16::try_parse(remaining)?;
         let (planes, remaining) = u16::try_parse(remaining)?;
         let _ = remaining;
@@ -21504,14 +21719,14 @@ impl AllocColorPlanesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != ALLOC_COLOR_PLANES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (contiguous, remaining) = bool::try_parse(remaining)?;
         let _ = remaining;
-        let (cmap, remaining) = Colormap::try_parse(value)?;
+        let (cmap, remaining) = Colormap::try_parse(original_remaining)?;
         let (colors, remaining) = u16::try_parse(remaining)?;
         let (reds, remaining) = u16::try_parse(remaining)?;
         let (greens, remaining) = u16::try_parse(remaining)?;
@@ -21660,14 +21875,14 @@ impl<'input> FreeColorsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != FREE_COLORS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (cmap, remaining) = Colormap::try_parse(value)?;
+        let (cmap, remaining) = Colormap::try_parse(original_remaining)?;
         let (plane_mask, remaining) = u32::try_parse(remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
@@ -21863,14 +22078,14 @@ impl<'input> StoreColorsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != STORE_COLORS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (cmap, remaining) = Colormap::try_parse(value)?;
+        let (cmap, remaining) = Colormap::try_parse(original_remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
         let mut items = Vec::new();
@@ -21956,7 +22171,7 @@ impl<'input> StoreNamedColorRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != STORE_NAMED_COLOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -21964,7 +22179,7 @@ impl<'input> StoreNamedColorRequest<'input> {
         let (flags, remaining) = u8::try_parse(remaining)?;
         let flags = flags.into();
         let _ = remaining;
-        let (cmap, remaining) = Colormap::try_parse(value)?;
+        let (cmap, remaining) = Colormap::try_parse(original_remaining)?;
         let (pixel, remaining) = u32::try_parse(remaining)?;
         let (name_len, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
@@ -22082,14 +22297,14 @@ impl<'input> QueryColorsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != QUERY_COLORS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (cmap, remaining) = Colormap::try_parse(value)?;
+        let (cmap, remaining) = Colormap::try_parse(original_remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
         let mut pixels = Vec::new();
@@ -22233,14 +22448,14 @@ impl<'input> LookupColorRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != LOOKUP_COLOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (cmap, remaining) = Colormap::try_parse(value)?;
+        let (cmap, remaining) = Colormap::try_parse(original_remaining)?;
         let (name_len, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, name_len.try_to_usize()?)?;
@@ -22299,6 +22514,7 @@ impl TryParse for LookupColorReply {
         let (visual_red, remaining) = u16::try_parse(remaining)?;
         let (visual_green, remaining) = u16::try_parse(remaining)?;
         let (visual_blue, remaining) = u16::try_parse(remaining)?;
+        let remaining = remaining.get(12..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -22310,8 +22526,8 @@ impl TryParse for LookupColorReply {
     }
 }
 impl Serialize for LookupColorReply {
-    type Bytes = [u8; 20];
-    fn serialize(&self) -> [u8; 20] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let sequence_bytes = self.sequence.serialize();
         let length_bytes = self.length.serialize();
@@ -22342,10 +22558,22 @@ impl Serialize for LookupColorReply {
             visual_green_bytes[1],
             visual_blue_bytes[0],
             visual_blue_bytes[1],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(20);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         bytes.extend_from_slice(&[0; 1]);
@@ -22357,6 +22585,7 @@ impl Serialize for LookupColorReply {
         self.visual_red.serialize_into(bytes);
         self.visual_green.serialize_into(bytes);
         self.visual_blue.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 12]);
     }
 }
 
@@ -22493,14 +22722,14 @@ impl CreateCursorRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CREATE_CURSOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (cid, remaining) = Cursor::try_parse(value)?;
+        let (cid, remaining) = Cursor::try_parse(original_remaining)?;
         let (source, remaining) = Pixmap::try_parse(remaining)?;
         let (mask, remaining) = Pixmap::try_parse(remaining)?;
         let (fore_red, remaining) = u16::try_parse(remaining)?;
@@ -22706,14 +22935,14 @@ impl CreateGlyphCursorRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CREATE_GLYPH_CURSOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (cid, remaining) = Cursor::try_parse(value)?;
+        let (cid, remaining) = Cursor::try_parse(original_remaining)?;
         let (source_font, remaining) = Font::try_parse(remaining)?;
         let (mask_font, remaining) = Font::try_parse(remaining)?;
         let (source_char, remaining) = u16::try_parse(remaining)?;
@@ -22797,14 +23026,14 @@ impl FreeCursorRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != FREE_CURSOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (cursor, remaining) = Cursor::try_parse(value)?;
+        let (cursor, remaining) = Cursor::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(FreeCursorRequest {
             cursor,
@@ -22880,14 +23109,14 @@ impl RecolorCursorRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != RECOLOR_CURSOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (cursor, remaining) = Cursor::try_parse(value)?;
+        let (cursor, remaining) = Cursor::try_parse(original_remaining)?;
         let (fore_red, remaining) = u16::try_parse(remaining)?;
         let (fore_green, remaining) = u16::try_parse(remaining)?;
         let (fore_blue, remaining) = u16::try_parse(remaining)?;
@@ -23022,7 +23251,7 @@ impl QueryBestSizeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != QUERY_BEST_SIZE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -23030,7 +23259,7 @@ impl QueryBestSizeRequest {
         let (class, remaining) = u8::try_parse(remaining)?;
         let class = class.into();
         let _ = remaining;
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (width, remaining) = u16::try_parse(remaining)?;
         let (height, remaining) = u16::try_parse(remaining)?;
         let _ = remaining;
@@ -23075,6 +23304,7 @@ impl TryParse for QueryBestSizeReply {
         let (length, remaining) = u32::try_parse(remaining)?;
         let (width, remaining) = u16::try_parse(remaining)?;
         let (height, remaining) = u16::try_parse(remaining)?;
+        let remaining = remaining.get(20..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -23086,8 +23316,8 @@ impl TryParse for QueryBestSizeReply {
     }
 }
 impl Serialize for QueryBestSizeReply {
-    type Bytes = [u8; 12];
-    fn serialize(&self) -> [u8; 12] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let sequence_bytes = self.sequence.serialize();
         let length_bytes = self.length.serialize();
@@ -23106,10 +23336,30 @@ impl Serialize for QueryBestSizeReply {
             width_bytes[1],
             height_bytes[0],
             height_bytes[1],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(12);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         bytes.extend_from_slice(&[0; 1]);
@@ -23117,6 +23367,7 @@ impl Serialize for QueryBestSizeReply {
         self.length.serialize_into(bytes);
         self.width.serialize_into(bytes);
         self.height.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 20]);
     }
 }
 
@@ -23177,14 +23428,14 @@ impl<'input> QueryExtensionRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != QUERY_EXTENSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (name_len, remaining) = u16::try_parse(value)?;
+        let (name_len, remaining) = u16::try_parse(original_remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, name_len.try_to_usize()?)?;
         let _ = remaining;
@@ -23242,6 +23493,7 @@ impl TryParse for QueryExtensionReply {
         let (major_opcode, remaining) = u8::try_parse(remaining)?;
         let (first_event, remaining) = u8::try_parse(remaining)?;
         let (first_error, remaining) = u8::try_parse(remaining)?;
+        let remaining = remaining.get(20..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -23253,8 +23505,8 @@ impl TryParse for QueryExtensionReply {
     }
 }
 impl Serialize for QueryExtensionReply {
-    type Bytes = [u8; 12];
-    fn serialize(&self) -> [u8; 12] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let sequence_bytes = self.sequence.serialize();
         let length_bytes = self.length.serialize();
@@ -23275,10 +23527,30 @@ impl Serialize for QueryExtensionReply {
             major_opcode_bytes[0],
             first_event_bytes[0],
             first_error_bytes[0],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(12);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         bytes.extend_from_slice(&[0; 1]);
@@ -23288,6 +23560,7 @@ impl Serialize for QueryExtensionReply {
         self.major_opcode.serialize_into(bytes);
         self.first_event.serialize_into(bytes);
         self.first_error.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 20]);
     }
 }
 
@@ -23316,14 +23589,14 @@ impl ListExtensionsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != LIST_EXTENSIONS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(ListExtensionsRequest
         )
     }
@@ -23354,12 +23627,17 @@ impl_debug_if_no_extra_traits!(ListExtensionsReply, "ListExtensionsReply");
 impl TryParse for ListExtensionsReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
+        let original_remaining = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let (names_len, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
         let remaining = remaining.get(24..).ok_or(ParseError::InsufficientData)?;
         let (names, remaining) = crate::x11_utils::parse_list::<Str>(remaining, names_len.try_to_usize()?)?;
+        // Align offset to multiple of 4
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
+        let misalignment = (4 - (offset % 4)) % 4;
+        let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -23387,6 +23665,7 @@ impl Serialize for ListExtensionsReply {
         self.length.serialize_into(bytes);
         bytes.extend_from_slice(&[0; 24]);
         self.names.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 3][..(4 - (bytes.len() % 4)) % 4]);
     }
 }
 impl ListExtensionsReply {
@@ -23447,14 +23726,14 @@ impl<'input> ChangeKeyboardMappingRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CHANGE_KEYBOARD_MAPPING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (keycode_count, remaining) = u8::try_parse(remaining)?;
         let _ = remaining;
-        let (first_keycode, remaining) = Keycode::try_parse(value)?;
+        let (first_keycode, remaining) = Keycode::try_parse(original_remaining)?;
         let (keysyms_per_keycode, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (keysyms, remaining) = crate::x11_utils::parse_list::<Keysym>(remaining, u32::from(keycode_count).checked_mul(u32::from(keysyms_per_keycode)).ok_or(ParseError::InvalidExpression)?.try_to_usize()?)?;
@@ -23523,14 +23802,14 @@ impl GetKeyboardMappingRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_KEYBOARD_MAPPING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (first_keycode, remaining) = Keycode::try_parse(value)?;
+        let (first_keycode, remaining) = Keycode::try_parse(original_remaining)?;
         let (count, remaining) = u8::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetKeyboardMappingRequest {
@@ -24019,14 +24298,14 @@ impl<'input> ChangeKeyboardControlRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CHANGE_KEYBOARD_CONTROL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (value_mask, remaining) = u32::try_parse(value)?;
+        let (value_mask, remaining) = u32::try_parse(original_remaining)?;
         let (value_list, remaining) = ChangeKeyboardControlAux::try_parse(remaining, u32::from(value_mask))?;
         let _ = remaining;
         Ok(ChangeKeyboardControlRequest {
@@ -24078,14 +24357,14 @@ impl GetKeyboardControlRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_KEYBOARD_CONTROL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetKeyboardControlRequest
         )
     }
@@ -24256,14 +24535,14 @@ impl BellRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != BELL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (percent, remaining) = i8::try_parse(remaining)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(BellRequest {
             percent,
         })
@@ -24326,14 +24605,14 @@ impl ChangePointerControlRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CHANGE_POINTER_CONTROL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (acceleration_numerator, remaining) = i16::try_parse(value)?;
+        let (acceleration_numerator, remaining) = i16::try_parse(original_remaining)?;
         let (acceleration_denominator, remaining) = i16::try_parse(remaining)?;
         let (threshold, remaining) = i16::try_parse(remaining)?;
         let (do_acceleration, remaining) = bool::try_parse(remaining)?;
@@ -24386,14 +24665,14 @@ impl GetPointerControlRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_POINTER_CONTROL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetPointerControlRequest
         )
     }
@@ -24666,14 +24945,14 @@ impl SetScreenSaverRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != SET_SCREEN_SAVER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (timeout, remaining) = i16::try_parse(value)?;
+        let (timeout, remaining) = i16::try_parse(original_remaining)?;
         let (interval, remaining) = i16::try_parse(remaining)?;
         let (prefer_blanking, remaining) = u8::try_parse(remaining)?;
         let prefer_blanking = prefer_blanking.into();
@@ -24726,14 +25005,14 @@ impl GetScreenSaverRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_SCREEN_SAVER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetScreenSaverRequest
         )
     }
@@ -25012,7 +25291,7 @@ impl<'input> ChangeHostsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != CHANGE_HOSTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -25020,7 +25299,7 @@ impl<'input> ChangeHostsRequest<'input> {
         let (mode, remaining) = u8::try_parse(remaining)?;
         let mode = mode.into();
         let _ = remaining;
-        let (family, remaining) = u8::try_parse(value)?;
+        let (family, remaining) = u8::try_parse(original_remaining)?;
         let family = family.into();
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let (address_len, remaining) = u16::try_parse(remaining)?;
@@ -25064,14 +25343,14 @@ pub struct Host {
 impl_debug_if_no_extra_traits!(Host, "Host");
 impl TryParse for Host {
     fn try_parse(remaining: &[u8]) -> Result<(Self, &[u8]), ParseError> {
-        let value = remaining;
+        let original_remaining = remaining;
         let (family, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let (address_len, remaining) = u16::try_parse(remaining)?;
         let (address, remaining) = crate::x11_utils::parse_u8_list(remaining, address_len.try_to_usize()?)?;
         let address = address.to_vec();
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let family = family.into();
@@ -25137,14 +25416,14 @@ impl ListHostsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != LIST_HOSTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(ListHostsRequest
         )
     }
@@ -25317,7 +25596,7 @@ impl SetAccessControlRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != SET_ACCESS_CONTROL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -25325,7 +25604,7 @@ impl SetAccessControlRequest {
         let (mode, remaining) = u8::try_parse(remaining)?;
         let mode = mode.into();
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(SetAccessControlRequest {
             mode,
         })
@@ -25433,7 +25712,7 @@ impl SetCloseDownModeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != SET_CLOSE_DOWN_MODE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -25441,7 +25720,7 @@ impl SetCloseDownModeRequest {
         let (mode, remaining) = u8::try_parse(remaining)?;
         let mode = mode.into();
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(SetCloseDownModeRequest {
             mode,
         })
@@ -25568,14 +25847,14 @@ impl KillClientRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != KILL_CLIENT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (resource, remaining) = u32::try_parse(value)?;
+        let (resource, remaining) = u32::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(KillClientRequest {
             resource,
@@ -25640,14 +25919,14 @@ impl<'input> RotatePropertiesRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != ROTATE_PROPERTIES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let (window, remaining) = Window::try_parse(value)?;
+        let (window, remaining) = Window::try_parse(original_remaining)?;
         let (atoms_len, remaining) = u16::try_parse(remaining)?;
         let (delta, remaining) = i16::try_parse(remaining)?;
         let (atoms, remaining) = crate::x11_utils::parse_list::<Atom>(remaining, atoms_len.try_to_usize()?)?;
@@ -25767,7 +26046,7 @@ impl ForceScreenSaverRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != FORCE_SCREEN_SAVER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
@@ -25775,7 +26054,7 @@ impl ForceScreenSaverRequest {
         let (mode, remaining) = u8::try_parse(remaining)?;
         let mode = mode.into();
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(ForceScreenSaverRequest {
             mode,
         })
@@ -25887,14 +26166,14 @@ impl<'input> SetPointerMappingRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != SET_POINTER_MAPPING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (map_len, remaining) = u8::try_parse(remaining)?;
         let _ = remaining;
-        let (map, remaining) = crate::x11_utils::parse_u8_list(value, map_len.try_to_usize()?)?;
+        let (map, remaining) = crate::x11_utils::parse_u8_list(original_remaining, map_len.try_to_usize()?)?;
         let _ = remaining;
         Ok(SetPointerMappingRequest {
             map: Cow::Borrowed(map),
@@ -25937,6 +26216,7 @@ impl TryParse for SetPointerMappingReply {
         let (status, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
+        let remaining = remaining.get(24..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -25949,8 +26229,8 @@ impl TryParse for SetPointerMappingReply {
     }
 }
 impl Serialize for SetPointerMappingReply {
-    type Bytes = [u8; 8];
-    fn serialize(&self) -> [u8; 8] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let status_bytes = u8::from(self.status).serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -25964,15 +26244,40 @@ impl Serialize for SetPointerMappingReply {
             length_bytes[1],
             length_bytes[2],
             length_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(8);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         u8::from(self.status).serialize_into(bytes);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 24]);
     }
 }
 
@@ -26001,14 +26306,14 @@ impl GetPointerMappingRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_POINTER_MAPPING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetPointerMappingRequest
         )
     }
@@ -26195,14 +26500,14 @@ impl<'input> SetModifierMappingRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.major_opcode != SET_MODIFIER_MAPPING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let (keycodes_per_modifier, remaining) = u8::try_parse(remaining)?;
         let _ = remaining;
-        let (keycodes, remaining) = crate::x11_utils::parse_u8_list(value, u32::from(keycodes_per_modifier).checked_mul(8u32).ok_or(ParseError::InvalidExpression)?.try_to_usize()?)?;
+        let (keycodes, remaining) = crate::x11_utils::parse_u8_list(original_remaining, u32::from(keycodes_per_modifier).checked_mul(8u32).ok_or(ParseError::InvalidExpression)?.try_to_usize()?)?;
         let _ = remaining;
         Ok(SetModifierMappingRequest {
             keycodes: Cow::Borrowed(keycodes),
@@ -26245,6 +26550,7 @@ impl TryParse for SetModifierMappingReply {
         let (status, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
+        let remaining = remaining.get(24..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -26257,8 +26563,8 @@ impl TryParse for SetModifierMappingReply {
     }
 }
 impl Serialize for SetModifierMappingReply {
-    type Bytes = [u8; 8];
-    fn serialize(&self) -> [u8; 8] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let status_bytes = u8::from(self.status).serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -26272,15 +26578,40 @@ impl Serialize for SetModifierMappingReply {
             length_bytes[1],
             length_bytes[2],
             length_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(8);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         u8::from(self.status).serialize_into(bytes);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 24]);
     }
 }
 
@@ -26309,14 +26640,14 @@ impl GetModifierMappingRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != GET_MODIFIER_MAPPING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(GetModifierMappingRequest
         )
     }
@@ -26426,14 +26757,14 @@ impl NoOperationRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.major_opcode != NO_OPERATION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
         let remaining = &[header.minor_opcode];
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
-        let _ = value;
+        let _ = original_remaining;
         Ok(NoOperationRequest
         )
     }

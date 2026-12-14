@@ -1315,11 +1315,11 @@ impl QueryVersionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (client_major_version, remaining) = u32::try_parse(value)?;
+        let (client_major_version, remaining) = u32::try_parse(original_remaining)?;
         let (client_minor_version, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(QueryVersionRequest {
@@ -1453,11 +1453,11 @@ impl QueryPictFormatsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_PICT_FORMATS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(QueryPictFormatsRequest
         )
     }
@@ -1627,11 +1627,11 @@ impl QueryPictIndexValuesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_PICT_INDEX_VALUES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (format, remaining) = Pictformat::try_parse(value)?;
+        let (format, remaining) = Pictformat::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryPictIndexValuesRequest {
             format,
@@ -2089,11 +2089,11 @@ impl<'input> CreatePictureRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_PICTURE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (pid, remaining) = Picture::try_parse(value)?;
+        let (pid, remaining) = Picture::try_parse(original_remaining)?;
         let (drawable, remaining) = xproto::Drawable::try_parse(remaining)?;
         let (format, remaining) = Pictformat::try_parse(remaining)?;
         let (value_mask, remaining) = u32::try_parse(remaining)?;
@@ -2489,11 +2489,11 @@ impl<'input> ChangePictureRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_PICTURE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (picture, remaining) = Picture::try_parse(value)?;
+        let (picture, remaining) = Picture::try_parse(original_remaining)?;
         let (value_mask, remaining) = u32::try_parse(remaining)?;
         let (value_list, remaining) = ChangePictureAux::try_parse(remaining, u32::from(value_mask))?;
         let _ = remaining;
@@ -2568,11 +2568,11 @@ impl<'input> SetPictureClipRectanglesRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_PICTURE_CLIP_RECTANGLES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (picture, remaining) = Picture::try_parse(value)?;
+        let (picture, remaining) = Picture::try_parse(original_remaining)?;
         let (clip_x_origin, remaining) = i16::try_parse(remaining)?;
         let (clip_y_origin, remaining) = i16::try_parse(remaining)?;
         let mut remaining = remaining;
@@ -2646,11 +2646,11 @@ impl FreePictureRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != FREE_PICTURE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (picture, remaining) = Picture::try_parse(value)?;
+        let (picture, remaining) = Picture::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(FreePictureRequest {
             picture,
@@ -2752,11 +2752,11 @@ impl CompositeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != COMPOSITE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (op, remaining) = u8::try_parse(value)?;
+        let (op, remaining) = u8::try_parse(original_remaining)?;
         let op = op.into();
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let (src, remaining) = Picture::try_parse(remaining)?;
@@ -2863,11 +2863,11 @@ impl<'input> TrapezoidsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != TRAPEZOIDS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (op, remaining) = u8::try_parse(value)?;
+        let (op, remaining) = u8::try_parse(original_remaining)?;
         let op = op.into();
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let (src, remaining) = Picture::try_parse(remaining)?;
@@ -2983,11 +2983,11 @@ impl<'input> TrianglesRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != TRIANGLES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (op, remaining) = u8::try_parse(value)?;
+        let (op, remaining) = u8::try_parse(original_remaining)?;
         let op = op.into();
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let (src, remaining) = Picture::try_parse(remaining)?;
@@ -3103,11 +3103,11 @@ impl<'input> TriStripRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != TRI_STRIP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (op, remaining) = u8::try_parse(value)?;
+        let (op, remaining) = u8::try_parse(original_remaining)?;
         let op = op.into();
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let (src, remaining) = Picture::try_parse(remaining)?;
@@ -3223,11 +3223,11 @@ impl<'input> TriFanRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != TRI_FAN_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (op, remaining) = u8::try_parse(value)?;
+        let (op, remaining) = u8::try_parse(original_remaining)?;
         let op = op.into();
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let (src, remaining) = Picture::try_parse(remaining)?;
@@ -3318,11 +3318,11 @@ impl CreateGlyphSetRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_GLYPH_SET_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (gsid, remaining) = Glyphset::try_parse(value)?;
+        let (gsid, remaining) = Glyphset::try_parse(original_remaining)?;
         let (format, remaining) = Pictformat::try_parse(remaining)?;
         let _ = remaining;
         Ok(CreateGlyphSetRequest {
@@ -3382,11 +3382,11 @@ impl ReferenceGlyphSetRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != REFERENCE_GLYPH_SET_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (gsid, remaining) = Glyphset::try_parse(value)?;
+        let (gsid, remaining) = Glyphset::try_parse(original_remaining)?;
         let (existing, remaining) = Glyphset::try_parse(remaining)?;
         let _ = remaining;
         Ok(ReferenceGlyphSetRequest {
@@ -3440,11 +3440,11 @@ impl FreeGlyphSetRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != FREE_GLYPH_SET_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (glyphset, remaining) = Glyphset::try_parse(value)?;
+        let (glyphset, remaining) = Glyphset::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(FreeGlyphSetRequest {
             glyphset,
@@ -3513,11 +3513,11 @@ impl<'input> AddGlyphsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != ADD_GLYPHS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (glyphset, remaining) = Glyphset::try_parse(value)?;
+        let (glyphset, remaining) = Glyphset::try_parse(original_remaining)?;
         let (glyphs_len, remaining) = u32::try_parse(remaining)?;
         let (glyphids, remaining) = crate::x11_utils::parse_list::<u32>(remaining, glyphs_len.try_to_usize()?)?;
         let (glyphs, remaining) = crate::x11_utils::parse_list::<Glyphinfo>(remaining, glyphs_len.try_to_usize()?)?;
@@ -3590,11 +3590,11 @@ impl<'input> FreeGlyphsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != FREE_GLYPHS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (glyphset, remaining) = Glyphset::try_parse(value)?;
+        let (glyphset, remaining) = Glyphset::try_parse(original_remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
         let mut glyphs = Vec::new();
@@ -3698,11 +3698,11 @@ impl<'input> CompositeGlyphs8Request<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != COMPOSITE_GLYPHS8_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (op, remaining) = u8::try_parse(value)?;
+        let (op, remaining) = u8::try_parse(original_remaining)?;
         let op = op.into();
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let (src, remaining) = Picture::try_parse(remaining)?;
@@ -3819,11 +3819,11 @@ impl<'input> CompositeGlyphs16Request<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != COMPOSITE_GLYPHS16_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (op, remaining) = u8::try_parse(value)?;
+        let (op, remaining) = u8::try_parse(original_remaining)?;
         let op = op.into();
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let (src, remaining) = Picture::try_parse(remaining)?;
@@ -3940,11 +3940,11 @@ impl<'input> CompositeGlyphs32Request<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != COMPOSITE_GLYPHS32_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (op, remaining) = u8::try_parse(value)?;
+        let (op, remaining) = u8::try_parse(original_remaining)?;
         let op = op.into();
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let (src, remaining) = Picture::try_parse(remaining)?;
@@ -4046,11 +4046,11 @@ impl<'input> FillRectanglesRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != FILL_RECTANGLES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (op, remaining) = u8::try_parse(value)?;
+        let (op, remaining) = u8::try_parse(original_remaining)?;
         let op = op.into();
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let (dst, remaining) = Picture::try_parse(remaining)?;
@@ -4140,11 +4140,11 @@ impl CreateCursorRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_CURSOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (cid, remaining) = xproto::Cursor::try_parse(value)?;
+        let (cid, remaining) = xproto::Cursor::try_parse(original_remaining)?;
         let (source, remaining) = Picture::try_parse(remaining)?;
         let (x, remaining) = u16::try_parse(remaining)?;
         let (y, remaining) = u16::try_parse(remaining)?;
@@ -4335,11 +4335,11 @@ impl SetPictureTransformRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_PICTURE_TRANSFORM_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (picture, remaining) = Picture::try_parse(value)?;
+        let (picture, remaining) = Picture::try_parse(original_remaining)?;
         let (transform, remaining) = Transform::try_parse(remaining)?;
         let _ = remaining;
         Ok(SetPictureTransformRequest {
@@ -4393,11 +4393,11 @@ impl QueryFiltersRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_FILTERS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = xproto::Drawable::try_parse(value)?;
+        let (drawable, remaining) = xproto::Drawable::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryFiltersRequest {
             drawable,
@@ -4431,6 +4431,7 @@ impl_debug_if_no_extra_traits!(QueryFiltersReply, "QueryFiltersReply");
 impl TryParse for QueryFiltersReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
+        let original_remaining = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -4439,6 +4440,10 @@ impl TryParse for QueryFiltersReply {
         let (num_filters, remaining) = u32::try_parse(remaining)?;
         let remaining = remaining.get(16..).ok_or(ParseError::InsufficientData)?;
         let (aliases, remaining) = crate::x11_utils::parse_list::<u16>(remaining, num_aliases.try_to_usize()?)?;
+        // Align offset to multiple of 4
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
+        let misalignment = (4 - (offset % 4)) % 4;
+        let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (filters, remaining) = crate::x11_utils::parse_list::<xproto::Str>(remaining, num_filters.try_to_usize()?)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
@@ -4470,6 +4475,7 @@ impl Serialize for QueryFiltersReply {
         num_filters.serialize_into(bytes);
         bytes.extend_from_slice(&[0; 16]);
         self.aliases.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 3][..(4 - (bytes.len() % 4)) % 4]);
         self.filters.serialize_into(bytes);
     }
 }
@@ -4549,16 +4555,16 @@ impl<'input> SetPictureFilterRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_PICTURE_FILTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (picture, remaining) = Picture::try_parse(value)?;
+        let (picture, remaining) = Picture::try_parse(original_remaining)?;
         let (filter_len, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (filter, remaining) = crate::x11_utils::parse_u8_list(remaining, filter_len.try_to_usize()?)?;
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let mut remaining = remaining;
@@ -4674,11 +4680,11 @@ impl<'input> CreateAnimCursorRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_ANIM_CURSOR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (cid, remaining) = xproto::Cursor::try_parse(value)?;
+        let (cid, remaining) = xproto::Cursor::try_parse(original_remaining)?;
         let mut remaining = remaining;
         // Length is 'everything left in the input'
         let mut cursors = Vec::new();
@@ -4861,11 +4867,11 @@ impl<'input> AddTrapsRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != ADD_TRAPS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (picture, remaining) = Picture::try_parse(value)?;
+        let (picture, remaining) = Picture::try_parse(original_remaining)?;
         let (x_off, remaining) = i16::try_parse(remaining)?;
         let (y_off, remaining) = i16::try_parse(remaining)?;
         let mut remaining = remaining;
@@ -4949,11 +4955,11 @@ impl CreateSolidFillRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_SOLID_FILL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (picture, remaining) = Picture::try_parse(value)?;
+        let (picture, remaining) = Picture::try_parse(original_remaining)?;
         let (color, remaining) = Color::try_parse(remaining)?;
         let _ = remaining;
         Ok(CreateSolidFillRequest {
@@ -5042,11 +5048,11 @@ impl<'input> CreateLinearGradientRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_LINEAR_GRADIENT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (picture, remaining) = Picture::try_parse(value)?;
+        let (picture, remaining) = Picture::try_parse(original_remaining)?;
         let (p1, remaining) = Pointfix::try_parse(remaining)?;
         let (p2, remaining) = Pointfix::try_parse(remaining)?;
         let (num_stops, remaining) = u32::try_parse(remaining)?;
@@ -5164,11 +5170,11 @@ impl<'input> CreateRadialGradientRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_RADIAL_GRADIENT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (picture, remaining) = Picture::try_parse(value)?;
+        let (picture, remaining) = Picture::try_parse(original_remaining)?;
         let (inner, remaining) = Pointfix::try_parse(remaining)?;
         let (outer, remaining) = Pointfix::try_parse(remaining)?;
         let (inner_radius, remaining) = Fixed::try_parse(remaining)?;
@@ -5276,11 +5282,11 @@ impl<'input> CreateConicalGradientRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_CONICAL_GRADIENT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (picture, remaining) = Picture::try_parse(value)?;
+        let (picture, remaining) = Picture::try_parse(original_remaining)?;
         let (center, remaining) = Pointfix::try_parse(remaining)?;
         let (angle, remaining) = Fixed::try_parse(remaining)?;
         let (num_stops, remaining) = u32::try_parse(remaining)?;

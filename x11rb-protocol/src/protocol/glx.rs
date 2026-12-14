@@ -562,11 +562,11 @@ impl<'input> RenderRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != RENDER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (data, remaining) = remaining.split_at(remaining.len());
         let _ = remaining;
         Ok(RenderRequest {
@@ -645,11 +645,11 @@ impl<'input> RenderLargeRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != RENDER_LARGE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (request_num, remaining) = u16::try_parse(remaining)?;
         let (request_total, remaining) = u16::try_parse(remaining)?;
         let (data_len, remaining) = u32::try_parse(remaining)?;
@@ -741,11 +741,11 @@ impl CreateContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context, remaining) = Context::try_parse(value)?;
+        let (context, remaining) = Context::try_parse(original_remaining)?;
         let (visual, remaining) = xproto::Visualid::try_parse(remaining)?;
         let (screen, remaining) = u32::try_parse(remaining)?;
         let (share_list, remaining) = Context::try_parse(remaining)?;
@@ -806,11 +806,11 @@ impl DestroyContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DESTROY_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context, remaining) = Context::try_parse(value)?;
+        let (context, remaining) = Context::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroyContextRequest {
             context,
@@ -874,11 +874,11 @@ impl MakeCurrentRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != MAKE_CURRENT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (context, remaining) = Context::try_parse(remaining)?;
         let (old_context_tag, remaining) = ContextTag::try_parse(remaining)?;
         let _ = remaining;
@@ -1017,11 +1017,11 @@ impl IsDirectRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != IS_DIRECT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context, remaining) = Context::try_parse(value)?;
+        let (context, remaining) = Context::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(IsDirectRequest {
             context,
@@ -1162,11 +1162,11 @@ impl QueryVersionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (major_version, remaining) = u32::try_parse(value)?;
+        let (major_version, remaining) = u32::try_parse(original_remaining)?;
         let (minor_version, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(QueryVersionRequest {
@@ -1307,11 +1307,11 @@ impl WaitGLRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != WAIT_GL_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(WaitGLRequest {
             context_tag,
@@ -1363,11 +1363,11 @@ impl WaitXRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != WAIT_X_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(WaitXRequest {
             context_tag,
@@ -1437,11 +1437,11 @@ impl CopyContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != COPY_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (src, remaining) = Context::try_parse(value)?;
+        let (src, remaining) = Context::try_parse(original_remaining)?;
         let (dest, remaining) = Context::try_parse(remaining)?;
         let (mask, remaining) = u32::try_parse(remaining)?;
         let (src_context_tag, remaining) = ContextTag::try_parse(remaining)?;
@@ -1590,11 +1590,11 @@ impl SwapBuffersRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SWAP_BUFFERS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (drawable, remaining) = Drawable::try_parse(remaining)?;
         let _ = remaining;
         Ok(SwapBuffersRequest {
@@ -1672,11 +1672,11 @@ impl UseXFontRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != USE_X_FONT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (font, remaining) = xproto::Font::try_parse(remaining)?;
         let (first, remaining) = u32::try_parse(remaining)?;
         let (count, remaining) = u32::try_parse(remaining)?;
@@ -1754,11 +1754,11 @@ impl CreateGLXPixmapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_GLX_PIXMAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (screen, remaining) = u32::try_parse(value)?;
+        let (screen, remaining) = u32::try_parse(original_remaining)?;
         let (visual, remaining) = xproto::Visualid::try_parse(remaining)?;
         let (pixmap, remaining) = xproto::Pixmap::try_parse(remaining)?;
         let (glx_pixmap, remaining) = Pixmap::try_parse(remaining)?;
@@ -1816,11 +1816,11 @@ impl GetVisualConfigsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_VISUAL_CONFIGS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (screen, remaining) = u32::try_parse(value)?;
+        let (screen, remaining) = u32::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetVisualConfigsRequest {
             screen,
@@ -1941,11 +1941,11 @@ impl DestroyGLXPixmapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DESTROY_GLX_PIXMAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (glx_pixmap, remaining) = Pixmap::try_parse(value)?;
+        let (glx_pixmap, remaining) = Pixmap::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroyGLXPixmapRequest {
             glx_pixmap,
@@ -2007,11 +2007,11 @@ impl<'input> VendorPrivateRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != VENDOR_PRIVATE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (vendor_code, remaining) = u32::try_parse(value)?;
+        let (vendor_code, remaining) = u32::try_parse(original_remaining)?;
         let (context_tag, remaining) = ContextTag::try_parse(remaining)?;
         let (data, remaining) = remaining.split_at(remaining.len());
         let _ = remaining;
@@ -2085,11 +2085,11 @@ impl<'input> VendorPrivateWithReplyRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != VENDOR_PRIVATE_WITH_REPLY_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (vendor_code, remaining) = u32::try_parse(value)?;
+        let (vendor_code, remaining) = u32::try_parse(original_remaining)?;
         let (context_tag, remaining) = ContextTag::try_parse(remaining)?;
         let (data, remaining) = remaining.split_at(remaining.len());
         let _ = remaining;
@@ -2223,11 +2223,11 @@ impl QueryExtensionsStringRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_EXTENSIONS_STRING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (screen, remaining) = u32::try_parse(value)?;
+        let (screen, remaining) = u32::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryExtensionsStringRequest {
             screen,
@@ -2370,11 +2370,11 @@ impl QueryServerStringRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_SERVER_STRING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (screen, remaining) = u32::try_parse(value)?;
+        let (screen, remaining) = u32::try_parse(original_remaining)?;
         let (name, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(QueryServerStringRequest {
@@ -2513,11 +2513,11 @@ impl<'input> ClientInfoRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CLIENT_INFO_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (major_version, remaining) = u32::try_parse(value)?;
+        let (major_version, remaining) = u32::try_parse(original_remaining)?;
         let (minor_version, remaining) = u32::try_parse(remaining)?;
         let (str_len, remaining) = u32::try_parse(remaining)?;
         let (string, remaining) = crate::x11_utils::parse_u8_list(remaining, str_len.try_to_usize()?)?;
@@ -2582,11 +2582,11 @@ impl GetFBConfigsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_FB_CONFIGS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (screen, remaining) = u32::try_parse(value)?;
+        let (screen, remaining) = u32::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetFBConfigsRequest {
             screen,
@@ -2737,11 +2737,11 @@ impl<'input> CreatePixmapRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_PIXMAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (screen, remaining) = u32::try_parse(value)?;
+        let (screen, remaining) = u32::try_parse(original_remaining)?;
         let (fbconfig, remaining) = Fbconfig::try_parse(remaining)?;
         let (pixmap, remaining) = xproto::Pixmap::try_parse(remaining)?;
         let (glx_pixmap, remaining) = Pixmap::try_parse(remaining)?;
@@ -2812,11 +2812,11 @@ impl DestroyPixmapRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DESTROY_PIXMAP_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (glx_pixmap, remaining) = Pixmap::try_parse(value)?;
+        let (glx_pixmap, remaining) = Pixmap::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroyPixmapRequest {
             glx_pixmap,
@@ -2898,11 +2898,11 @@ impl CreateNewContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_NEW_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context, remaining) = Context::try_parse(value)?;
+        let (context, remaining) = Context::try_parse(original_remaining)?;
         let (fbconfig, remaining) = Fbconfig::try_parse(remaining)?;
         let (screen, remaining) = u32::try_parse(remaining)?;
         let (render_type, remaining) = u32::try_parse(remaining)?;
@@ -2965,11 +2965,11 @@ impl QueryContextRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_CONTEXT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context, remaining) = Context::try_parse(value)?;
+        let (context, remaining) = Context::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryContextRequest {
             context,
@@ -3107,11 +3107,11 @@ impl MakeContextCurrentRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != MAKE_CONTEXT_CURRENT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (old_context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (old_context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (drawable, remaining) = Drawable::try_parse(remaining)?;
         let (read_drawable, remaining) = Drawable::try_parse(remaining)?;
         let (context, remaining) = Context::try_parse(remaining)?;
@@ -3276,11 +3276,11 @@ impl<'input> CreatePbufferRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_PBUFFER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (screen, remaining) = u32::try_parse(value)?;
+        let (screen, remaining) = u32::try_parse(original_remaining)?;
         let (fbconfig, remaining) = Fbconfig::try_parse(remaining)?;
         let (pbuffer, remaining) = Pbuffer::try_parse(remaining)?;
         let (num_attribs, remaining) = u32::try_parse(remaining)?;
@@ -3348,11 +3348,11 @@ impl DestroyPbufferRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DESTROY_PBUFFER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (pbuffer, remaining) = Pbuffer::try_parse(value)?;
+        let (pbuffer, remaining) = Pbuffer::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DestroyPbufferRequest {
             pbuffer,
@@ -3404,11 +3404,11 @@ impl GetDrawableAttributesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_DRAWABLE_ATTRIBUTES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetDrawableAttributesRequest {
             drawable,
@@ -3540,11 +3540,11 @@ impl<'input> ChangeDrawableAttributesRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CHANGE_DRAWABLE_ATTRIBUTES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (drawable, remaining) = Drawable::try_parse(value)?;
+        let (drawable, remaining) = Drawable::try_parse(original_remaining)?;
         let (num_attribs, remaining) = u32::try_parse(remaining)?;
         let (attribs, remaining) = crate::x11_utils::parse_list::<u32>(remaining, u32::from(num_attribs).checked_mul(2u32).ok_or(ParseError::InvalidExpression)?.try_to_usize()?)?;
         let _ = remaining;
@@ -3636,11 +3636,11 @@ impl<'input> CreateWindowRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_WINDOW_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (screen, remaining) = u32::try_parse(value)?;
+        let (screen, remaining) = u32::try_parse(original_remaining)?;
         let (fbconfig, remaining) = Fbconfig::try_parse(remaining)?;
         let (window, remaining) = xproto::Window::try_parse(remaining)?;
         let (glx_window, remaining) = Window::try_parse(remaining)?;
@@ -3711,11 +3711,11 @@ impl DeleteWindowRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DELETE_WINDOW_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (glxwindow, remaining) = Window::try_parse(value)?;
+        let (glxwindow, remaining) = Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(DeleteWindowRequest {
             glxwindow,
@@ -3803,11 +3803,11 @@ impl<'input> SetClientInfoARBRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_CLIENT_INFO_ARB_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (major_version, remaining) = u32::try_parse(value)?;
+        let (major_version, remaining) = u32::try_parse(original_remaining)?;
         let (minor_version, remaining) = u32::try_parse(remaining)?;
         let (num_versions, remaining) = u32::try_parse(remaining)?;
         let (gl_str_len, remaining) = u32::try_parse(remaining)?;
@@ -3815,7 +3815,7 @@ impl<'input> SetClientInfoARBRequest<'input> {
         let (gl_versions, remaining) = crate::x11_utils::parse_list::<u32>(remaining, u32::from(num_versions).checked_mul(2u32).ok_or(ParseError::InvalidExpression)?.try_to_usize()?)?;
         let (gl_extension_string, remaining) = crate::x11_utils::parse_u8_list(remaining, gl_str_len.try_to_usize()?)?;
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (glx_extension_string, remaining) = crate::x11_utils::parse_u8_list(remaining, glx_str_len.try_to_usize()?)?;
@@ -3920,11 +3920,11 @@ impl<'input> CreateContextAttribsARBRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != CREATE_CONTEXT_ATTRIBS_ARB_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context, remaining) = Context::try_parse(value)?;
+        let (context, remaining) = Context::try_parse(original_remaining)?;
         let (fbconfig, remaining) = Fbconfig::try_parse(remaining)?;
         let (screen, remaining) = u32::try_parse(remaining)?;
         let (share_list, remaining) = Context::try_parse(remaining)?;
@@ -4035,11 +4035,11 @@ impl<'input> SetClientInfo2ARBRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SET_CLIENT_INFO2_ARB_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (major_version, remaining) = u32::try_parse(value)?;
+        let (major_version, remaining) = u32::try_parse(original_remaining)?;
         let (minor_version, remaining) = u32::try_parse(remaining)?;
         let (num_versions, remaining) = u32::try_parse(remaining)?;
         let (gl_str_len, remaining) = u32::try_parse(remaining)?;
@@ -4047,7 +4047,7 @@ impl<'input> SetClientInfo2ARBRequest<'input> {
         let (gl_versions, remaining) = crate::x11_utils::parse_list::<u32>(remaining, u32::from(num_versions).checked_mul(3u32).ok_or(ParseError::InvalidExpression)?.try_to_usize()?)?;
         let (gl_extension_string, remaining) = crate::x11_utils::parse_u8_list(remaining, gl_str_len.try_to_usize()?)?;
         // Align offset to multiple of 4
-        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let offset = remaining.as_ptr() as usize - original_remaining.as_ptr() as usize;
         let misalignment = (4 - (offset % 4)) % 4;
         let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (glx_extension_string, remaining) = crate::x11_utils::parse_u8_list(remaining, glx_str_len.try_to_usize()?)?;
@@ -4128,11 +4128,11 @@ impl NewListRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != NEW_LIST_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (list, remaining) = u32::try_parse(remaining)?;
         let (mode, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -4188,11 +4188,11 @@ impl EndListRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != END_LIST_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(EndListRequest {
             context_tag,
@@ -4256,11 +4256,11 @@ impl DeleteListsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DELETE_LISTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (list, remaining) = u32::try_parse(remaining)?;
         let (range, remaining) = i32::try_parse(remaining)?;
         let _ = remaining;
@@ -4322,11 +4322,11 @@ impl GenListsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GEN_LISTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (range, remaining) = i32::try_parse(remaining)?;
         let _ = remaining;
         Ok(GenListsRequest {
@@ -4453,11 +4453,11 @@ impl FeedbackBufferRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != FEEDBACK_BUFFER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (size, remaining) = i32::try_parse(remaining)?;
         let (type_, remaining) = i32::try_parse(remaining)?;
         let _ = remaining;
@@ -4519,11 +4519,11 @@ impl SelectBufferRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SELECT_BUFFER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (size, remaining) = i32::try_parse(remaining)?;
         let _ = remaining;
         Ok(SelectBufferRequest {
@@ -4583,11 +4583,11 @@ impl RenderModeRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != RENDER_MODE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (mode, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(RenderModeRequest {
@@ -4768,11 +4768,11 @@ impl FinishRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != FINISH_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(FinishRequest {
             context_tag,
@@ -4889,11 +4889,11 @@ impl PixelStorefRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != PIXEL_STOREF_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let (datum, remaining) = Float32::try_parse(remaining)?;
         let _ = remaining;
@@ -4961,11 +4961,11 @@ impl PixelStoreiRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != PIXEL_STOREI_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let (datum, remaining) = i32::try_parse(remaining)?;
         let _ = remaining;
@@ -5065,11 +5065,11 @@ impl ReadPixelsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != READ_PIXELS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (x, remaining) = i32::try_parse(remaining)?;
         let (y, remaining) = i32::try_parse(remaining)?;
         let (width, remaining) = i32::try_parse(remaining)?;
@@ -5209,11 +5209,11 @@ impl GetBooleanvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_BOOLEANV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (pname, remaining) = i32::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetBooleanvRequest {
@@ -5344,11 +5344,11 @@ impl GetClipPlaneRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_CLIP_PLANE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (plane, remaining) = i32::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetClipPlaneRequest {
@@ -5472,11 +5472,11 @@ impl GetDoublevRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_DOUBLEV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetDoublevRequest {
@@ -5601,11 +5601,11 @@ impl GetErrorRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_ERROR_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(GetErrorRequest {
             context_tag,
@@ -5724,11 +5724,11 @@ impl GetFloatvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_FLOATV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetFloatvRequest {
@@ -5859,11 +5859,11 @@ impl GetIntegervRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_INTEGERV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetIntegervRequest {
@@ -6000,11 +6000,11 @@ impl GetLightfvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_LIGHTFV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (light, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -6143,11 +6143,11 @@ impl GetLightivRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_LIGHTIV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (light, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -6286,11 +6286,11 @@ impl GetMapdvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_MAPDV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (query, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -6429,11 +6429,11 @@ impl GetMapfvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_MAPFV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (query, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -6572,11 +6572,11 @@ impl GetMapivRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_MAPIV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (query, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -6715,11 +6715,11 @@ impl GetMaterialfvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_MATERIALFV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (face, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -6858,11 +6858,11 @@ impl GetMaterialivRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_MATERIALIV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (face, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -6995,11 +6995,11 @@ impl GetPixelMapfvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_PIXEL_MAPFV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (map, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetPixelMapfvRequest {
@@ -7130,11 +7130,11 @@ impl GetPixelMapuivRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_PIXEL_MAPUIV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (map, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetPixelMapuivRequest {
@@ -7265,11 +7265,11 @@ impl GetPixelMapusvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_PIXEL_MAPUSV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (map, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetPixelMapusvRequest {
@@ -7400,11 +7400,11 @@ impl GetPolygonStippleRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_POLYGON_STIPPLE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (lsb_first, remaining) = bool::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetPolygonStippleRequest {
@@ -7530,11 +7530,11 @@ impl GetStringRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_STRING_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (name, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(GetStringRequest {
@@ -7669,11 +7669,11 @@ impl GetTexEnvfvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_TEX_ENVFV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -7812,11 +7812,11 @@ impl GetTexEnvivRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_TEX_ENVIV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -7955,11 +7955,11 @@ impl GetTexGendvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_TEX_GENDV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (coord, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -8098,11 +8098,11 @@ impl GetTexGenfvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_TEX_GENFV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (coord, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -8241,11 +8241,11 @@ impl GetTexGenivRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_TEX_GENIV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (coord, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -8402,11 +8402,11 @@ impl GetTexImageRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_TEX_IMAGE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (level, remaining) = i32::try_parse(remaining)?;
         let (format, remaining) = u32::try_parse(remaining)?;
@@ -8557,11 +8557,11 @@ impl GetTexParameterfvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_TEX_PARAMETERFV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -8700,11 +8700,11 @@ impl GetTexParameterivRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_TEX_PARAMETERIV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -8849,11 +8849,11 @@ impl GetTexLevelParameterfvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_TEX_LEVEL_PARAMETERFV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (level, remaining) = i32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
@@ -9000,11 +9000,11 @@ impl GetTexLevelParameterivRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_TEX_LEVEL_PARAMETERIV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (level, remaining) = i32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
@@ -9139,11 +9139,11 @@ impl IsEnabledRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != IS_ENABLED_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (capability, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(IsEnabledRequest {
@@ -9264,11 +9264,11 @@ impl IsListRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != IS_LIST_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (list, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(IsListRequest {
@@ -9383,11 +9383,11 @@ impl FlushRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != FLUSH_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(FlushRequest {
             context_tag,
@@ -9450,11 +9450,11 @@ impl<'input> AreTexturesResidentRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != ARE_TEXTURES_RESIDENT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (n, remaining) = i32::try_parse(remaining)?;
         let (textures, remaining) = crate::x11_utils::parse_list::<u32>(remaining, n.try_to_usize()?)?;
         let _ = remaining;
@@ -9595,11 +9595,11 @@ impl<'input> DeleteTexturesRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DELETE_TEXTURES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (n, remaining) = i32::try_parse(remaining)?;
         let (textures, remaining) = crate::x11_utils::parse_list::<u32>(remaining, n.try_to_usize()?)?;
         let _ = remaining;
@@ -9667,11 +9667,11 @@ impl GenTexturesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GEN_TEXTURES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (n, remaining) = i32::try_parse(remaining)?;
         let _ = remaining;
         Ok(GenTexturesRequest {
@@ -9794,11 +9794,11 @@ impl IsTextureRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != IS_TEXTURE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (texture, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(IsTextureRequest {
@@ -9937,11 +9937,11 @@ impl GetColorTableRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_COLOR_TABLE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (format, remaining) = u32::try_parse(remaining)?;
         let (type_, remaining) = u32::try_parse(remaining)?;
@@ -10084,11 +10084,11 @@ impl GetColorTableParameterfvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_COLOR_TABLE_PARAMETERFV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -10227,11 +10227,11 @@ impl GetColorTableParameterivRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_COLOR_TABLE_PARAMETERIV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -10382,11 +10382,11 @@ impl GetConvolutionFilterRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_CONVOLUTION_FILTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (format, remaining) = u32::try_parse(remaining)?;
         let (type_, remaining) = u32::try_parse(remaining)?;
@@ -10532,11 +10532,11 @@ impl GetConvolutionParameterfvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_CONVOLUTION_PARAMETERFV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -10675,11 +10675,11 @@ impl GetConvolutionParameterivRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_CONVOLUTION_PARAMETERIV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -10830,11 +10830,11 @@ impl GetSeparableFilterRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_SEPARABLE_FILTER_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (format, remaining) = u32::try_parse(remaining)?;
         let (type_, remaining) = u32::try_parse(remaining)?;
@@ -10994,11 +10994,11 @@ impl GetHistogramRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_HISTOGRAM_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (format, remaining) = u32::try_parse(remaining)?;
         let (type_, remaining) = u32::try_parse(remaining)?;
@@ -11143,11 +11143,11 @@ impl GetHistogramParameterfvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_HISTOGRAM_PARAMETERFV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -11286,11 +11286,11 @@ impl GetHistogramParameterivRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_HISTOGRAM_PARAMETERIV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -11443,11 +11443,11 @@ impl GetMinmaxRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_MINMAX_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (format, remaining) = u32::try_parse(remaining)?;
         let (type_, remaining) = u32::try_parse(remaining)?;
@@ -11587,11 +11587,11 @@ impl GetMinmaxParameterfvRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_MINMAX_PARAMETERFV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -11730,11 +11730,11 @@ impl GetMinmaxParameterivRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_MINMAX_PARAMETERIV_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -11873,11 +11873,11 @@ impl GetCompressedTexImageARBRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_COMPRESSED_TEX_IMAGE_ARB_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (level, remaining) = i32::try_parse(remaining)?;
         let _ = remaining;
@@ -12015,11 +12015,11 @@ impl<'input> DeleteQueriesARBRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != DELETE_QUERIES_ARB_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (n, remaining) = i32::try_parse(remaining)?;
         let (ids, remaining) = crate::x11_utils::parse_list::<u32>(remaining, n.try_to_usize()?)?;
         let _ = remaining;
@@ -12087,11 +12087,11 @@ impl GenQueriesARBRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GEN_QUERIES_ARB_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (n, remaining) = i32::try_parse(remaining)?;
         let _ = remaining;
         Ok(GenQueriesARBRequest {
@@ -12214,11 +12214,11 @@ impl IsQueryARBRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != IS_QUERY_ARB_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (id, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
         Ok(IsQueryARBRequest {
@@ -12345,11 +12345,11 @@ impl GetQueryivARBRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_QUERYIV_ARB_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (target, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -12488,11 +12488,11 @@ impl GetQueryObjectivARBRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_QUERY_OBJECTIV_ARB_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (id, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;
@@ -12631,11 +12631,11 @@ impl GetQueryObjectuivARBRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_QUERY_OBJECTUIV_ARB_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (context_tag, remaining) = ContextTag::try_parse(value)?;
+        let (context_tag, remaining) = ContextTag::try_parse(original_remaining)?;
         let (id, remaining) = u32::try_parse(remaining)?;
         let (pname, remaining) = u32::try_parse(remaining)?;
         let _ = remaining;

@@ -65,11 +65,11 @@ impl EnableRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != ENABLE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(EnableRequest
         )
     }
@@ -108,6 +108,7 @@ impl TryParse for EnableReply {
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
         let (maximum_request_length, remaining) = u32::try_parse(remaining)?;
+        let remaining = remaining.get(20..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -119,8 +120,8 @@ impl TryParse for EnableReply {
     }
 }
 impl Serialize for EnableReply {
-    type Bytes = [u8; 12];
-    fn serialize(&self) -> [u8; 12] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let sequence_bytes = self.sequence.serialize();
         let length_bytes = self.length.serialize();
@@ -138,16 +139,37 @@ impl Serialize for EnableReply {
             maximum_request_length_bytes[1],
             maximum_request_length_bytes[2],
             maximum_request_length_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(12);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         bytes.extend_from_slice(&[0; 1]);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
         self.maximum_request_length.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 20]);
     }
 }
 

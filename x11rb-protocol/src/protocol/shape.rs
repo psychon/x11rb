@@ -348,11 +348,11 @@ impl QueryVersionRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_VERSION_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let _ = value;
+        let _ = original_remaining;
         Ok(QueryVersionRequest
         )
     }
@@ -490,11 +490,11 @@ impl<'input> RectanglesRequest<'input> {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &'input [u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &'input [u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != RECTANGLES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (operation, remaining) = Op::try_parse(value)?;
+        let (operation, remaining) = Op::try_parse(original_remaining)?;
         let operation = operation.into();
         let (destination_kind, remaining) = Kind::try_parse(remaining)?;
         let destination_kind = destination_kind.into();
@@ -603,11 +603,11 @@ impl MaskRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != MASK_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (operation, remaining) = Op::try_parse(value)?;
+        let (operation, remaining) = Op::try_parse(original_remaining)?;
         let operation = operation.into();
         let (destination_kind, remaining) = Kind::try_parse(remaining)?;
         let destination_kind = destination_kind.into();
@@ -696,11 +696,11 @@ impl CombineRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != COMBINE_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (operation, remaining) = Op::try_parse(value)?;
+        let (operation, remaining) = Op::try_parse(original_remaining)?;
         let operation = operation.into();
         let (destination_kind, remaining) = Kind::try_parse(remaining)?;
         let destination_kind = destination_kind.into();
@@ -782,11 +782,11 @@ impl OffsetRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != OFFSET_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (destination_kind, remaining) = Kind::try_parse(value)?;
+        let (destination_kind, remaining) = Kind::try_parse(original_remaining)?;
         let destination_kind = destination_kind.into();
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let (destination_window, remaining) = xproto::Window::try_parse(remaining)?;
@@ -846,11 +846,11 @@ impl QueryExtentsRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != QUERY_EXTENTS_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (destination_window, remaining) = xproto::Window::try_parse(value)?;
+        let (destination_window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(QueryExtentsRequest {
             destination_window,
@@ -1023,11 +1023,11 @@ impl SelectInputRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != SELECT_INPUT_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (destination_window, remaining) = xproto::Window::try_parse(value)?;
+        let (destination_window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (enable, remaining) = bool::try_parse(remaining)?;
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
         let _ = remaining;
@@ -1082,11 +1082,11 @@ impl InputSelectedRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != INPUT_SELECTED_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (destination_window, remaining) = xproto::Window::try_parse(value)?;
+        let (destination_window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let _ = remaining;
         Ok(InputSelectedRequest {
             destination_window,
@@ -1199,11 +1199,11 @@ impl GetRectanglesRequest {
     }
     /// Parse this request given its header, its body, and any fds that go along with it
     #[cfg(feature = "request-parsing")]
-    pub fn try_parse_request(header: RequestHeader, value: &[u8]) -> Result<Self, ParseError> {
+    pub fn try_parse_request(header: RequestHeader, original_remaining: &[u8]) -> Result<Self, ParseError> {
         if header.minor_opcode != GET_RECTANGLES_REQUEST {
             return Err(ParseError::InvalidValue);
         }
-        let (window, remaining) = xproto::Window::try_parse(value)?;
+        let (window, remaining) = xproto::Window::try_parse(original_remaining)?;
         let (source_kind, remaining) = Kind::try_parse(remaining)?;
         let source_kind = source_kind.into();
         let remaining = remaining.get(3..).ok_or(ParseError::InsufficientData)?;
