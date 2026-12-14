@@ -4431,6 +4431,7 @@ impl_debug_if_no_extra_traits!(QueryFiltersReply, "QueryFiltersReply");
 impl TryParse for QueryFiltersReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
+        let value = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -4439,6 +4440,10 @@ impl TryParse for QueryFiltersReply {
         let (num_filters, remaining) = u32::try_parse(remaining)?;
         let remaining = remaining.get(16..).ok_or(ParseError::InsufficientData)?;
         let (aliases, remaining) = crate::x11_utils::parse_list::<u16>(remaining, num_aliases.try_to_usize()?)?;
+        // Align offset to multiple of 4
+        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let misalignment = (4 - (offset % 4)) % 4;
+        let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         let (filters, remaining) = crate::x11_utils::parse_list::<xproto::Str>(remaining, num_filters.try_to_usize()?)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
@@ -4470,6 +4475,7 @@ impl Serialize for QueryFiltersReply {
         num_filters.serialize_into(bytes);
         bytes.extend_from_slice(&[0; 16]);
         self.aliases.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 3][..(4 - (bytes.len() % 4)) % 4]);
         self.filters.serialize_into(bytes);
     }
 }

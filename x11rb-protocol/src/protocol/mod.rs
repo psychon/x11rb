@@ -8153,6 +8153,8 @@ pub enum ErrorKind {
     SyncAlarm,
     #[cfg(feature = "sync")]
     SyncCounter,
+    #[cfg(feature = "sync")]
+    SyncFence,
     #[cfg(feature = "xf86vidmode")]
     Xf86vidmodeBadClock,
     #[cfg(feature = "xf86vidmode")]
@@ -8298,6 +8300,7 @@ impl ErrorKind {
                 match error_code - ext_info.first_error {
                     sync::ALARM_ERROR => Self::SyncAlarm,
                     sync::COUNTER_ERROR => Self::SyncCounter,
+                    sync::FENCE_ERROR => Self::SyncFence,
                     _ => Self::Unknown(error_code),
                 }
             }

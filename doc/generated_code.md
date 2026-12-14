@@ -914,6 +914,7 @@ impl TryParse for GetInputFocusReply {
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
         let (focus, remaining) = Window::try_parse(remaining)?;
+        let remaining = remaining.get(20..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -926,8 +927,8 @@ impl TryParse for GetInputFocusReply {
     }
 }
 impl Serialize for GetInputFocusReply {
-    type Bytes = [u8; 12];
-    fn serialize(&self) -> [u8; 12] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let revert_to_bytes = u8::from(self.revert_to).serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -946,16 +947,37 @@ impl Serialize for GetInputFocusReply {
             focus_bytes[1],
             focus_bytes[2],
             focus_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(12);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         u8::from(self.revert_to).serialize_into(bytes);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
         self.focus.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 20]);
     }
 }
 ```

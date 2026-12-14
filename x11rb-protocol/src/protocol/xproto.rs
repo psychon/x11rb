@@ -9598,7 +9598,7 @@ impl TryParse for GetGeometryReply {
         let (width, remaining) = u16::try_parse(remaining)?;
         let (height, remaining) = u16::try_parse(remaining)?;
         let (border_width, remaining) = u16::try_parse(remaining)?;
-        let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
+        let remaining = remaining.get(10..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -9610,8 +9610,8 @@ impl TryParse for GetGeometryReply {
     }
 }
 impl Serialize for GetGeometryReply {
-    type Bytes = [u8; 24];
-    fn serialize(&self) -> [u8; 24] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let depth_bytes = self.depth.serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -9647,10 +9647,18 @@ impl Serialize for GetGeometryReply {
             border_width_bytes[1],
             0,
             0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(24);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         self.depth.serialize_into(bytes);
@@ -9662,7 +9670,7 @@ impl Serialize for GetGeometryReply {
         self.width.serialize_into(bytes);
         self.height.serialize_into(bytes);
         self.border_width.serialize_into(bytes);
-        bytes.extend_from_slice(&[0; 2]);
+        bytes.extend_from_slice(&[0; 10]);
     }
 }
 
@@ -9975,6 +9983,7 @@ impl TryParse for InternAtomReply {
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
         let (atom, remaining) = Atom::try_parse(remaining)?;
+        let remaining = remaining.get(20..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -9986,8 +9995,8 @@ impl TryParse for InternAtomReply {
     }
 }
 impl Serialize for InternAtomReply {
-    type Bytes = [u8; 12];
-    fn serialize(&self) -> [u8; 12] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let sequence_bytes = self.sequence.serialize();
         let length_bytes = self.length.serialize();
@@ -10005,16 +10014,37 @@ impl Serialize for InternAtomReply {
             atom_bytes[1],
             atom_bytes[2],
             atom_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(12);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         bytes.extend_from_slice(&[0; 1]);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
         self.atom.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 20]);
     }
 }
 
@@ -10090,6 +10120,7 @@ impl_debug_if_no_extra_traits!(GetAtomNameReply, "GetAtomNameReply");
 impl TryParse for GetAtomNameReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
+        let value = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -10098,6 +10129,10 @@ impl TryParse for GetAtomNameReply {
         let remaining = remaining.get(22..).ok_or(ParseError::InsufficientData)?;
         let (name, remaining) = crate::x11_utils::parse_u8_list(remaining, name_len.try_to_usize()?)?;
         let name = name.to_vec();
+        // Align offset to multiple of 4
+        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let misalignment = (4 - (offset % 4)) % 4;
+        let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -10126,6 +10161,7 @@ impl Serialize for GetAtomNameReply {
         name_len.serialize_into(bytes);
         bytes.extend_from_slice(&[0; 22]);
         bytes.extend_from_slice(&self.name);
+        bytes.extend_from_slice(&[0; 3][..(4 - (bytes.len() % 4)) % 4]);
     }
 }
 impl GetAtomNameReply {
@@ -10561,7 +10597,8 @@ pub const GET_PROPERTY_REQUEST: u8 = 20;
 ///
 ///     // TODO: a reasonable long_length for WM_NAME?
 ///     cookie = xcb_get_property(c, 0, window, property, type, 0, 0);
-///     if ((reply = xcb_get_property_reply(c, cookie, NULL))) {
+///     if ((reply = xcb_get_property_reply(c, cookie, NULL))
+///         && reply->type == XCB_ATOM_STRING) {
 ///         int len = xcb_get_property_value_length(reply);
 ///         if (len == 0) {
 ///             printf("TODO\\n");
@@ -10829,11 +10866,17 @@ impl GetPropertyReply {
 /// * `format` - Specifies whether the data should be viewed as a list of 8-bit, 16-bit, or
 ///   32-bit quantities. Possible values are 8, 16, and 32. This information allows
 ///   the X server to correctly perform byte-swap operations as necessary.
-/// * `type` - The actual type of the property (an atom).
+///   If the specified property does not exist for the specified window,
+///   the value is 0.
+/// * `type` - The actual type of the property (an atom).  If the specified property does not
+///   exist for the specified window, the type is `XCB_NONE`.
 /// * `bytes_after` - The number of bytes remaining to be read in the property if a partial read was
-///   performed.
-/// * `value_len` - The length of value. You should use the corresponding accessor instead of this
-///   field.
+///   performed. If the specified property does not exist for the specified window,
+///   the value is 0.
+/// * `value_len` - The length of value, in the units specified by the format.
+///   You should use the corresponding accessor instead of this field.
+///   If the specified property does not exist for the specified window,
+///   the length is 0.
 #[derive(Clone, Default)]
 #[cfg_attr(feature = "extra-traits", derive(Debug, PartialEq, Eq, PartialOrd, Ord, Hash))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -10850,6 +10893,7 @@ impl_debug_if_no_extra_traits!(GetPropertyReply, "GetPropertyReply");
 impl TryParse for GetPropertyReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
+        let value = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let (format, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -10860,6 +10904,10 @@ impl TryParse for GetPropertyReply {
         let remaining = remaining.get(12..).ok_or(ParseError::InsufficientData)?;
         let (value, remaining) = crate::x11_utils::parse_u8_list(remaining, u32::from(value_len).checked_mul(u32::from(format).checked_div(8u32).ok_or(ParseError::InvalidExpression)?).ok_or(ParseError::InvalidExpression)?.try_to_usize()?)?;
         let value = value.to_vec();
+        // Align offset to multiple of 4
+        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let misalignment = (4 - (offset % 4)) % 4;
+        let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -10890,6 +10938,7 @@ impl Serialize for GetPropertyReply {
         bytes.extend_from_slice(&[0; 12]);
         assert_eq!(self.value.len(), usize::try_from(u32::from(self.value_len).checked_mul(u32::from(self.format).checked_div(8u32).unwrap()).unwrap()).unwrap(), "`value` has an incorrect length");
         bytes.extend_from_slice(&self.value);
+        bytes.extend_from_slice(&[0; 3][..(4 - (bytes.len() % 4)) % 4]);
     }
 }
 
@@ -11219,6 +11268,7 @@ impl TryParse for GetSelectionOwnerReply {
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
         let (owner, remaining) = Window::try_parse(remaining)?;
+        let remaining = remaining.get(20..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -11230,8 +11280,8 @@ impl TryParse for GetSelectionOwnerReply {
     }
 }
 impl Serialize for GetSelectionOwnerReply {
-    type Bytes = [u8; 12];
-    fn serialize(&self) -> [u8; 12] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let sequence_bytes = self.sequence.serialize();
         let length_bytes = self.length.serialize();
@@ -11249,16 +11299,37 @@ impl Serialize for GetSelectionOwnerReply {
             owner_bytes[1],
             owner_bytes[2],
             owner_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(12);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         bytes.extend_from_slice(&[0; 1]);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
         self.owner.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 20]);
     }
 }
 
@@ -11961,6 +12032,7 @@ impl TryParse for GrabPointerReply {
         let (status, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
+        let remaining = remaining.get(24..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -11973,8 +12045,8 @@ impl TryParse for GrabPointerReply {
     }
 }
 impl Serialize for GrabPointerReply {
-    type Bytes = [u8; 8];
-    fn serialize(&self) -> [u8; 8] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let status_bytes = u8::from(self.status).serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -11988,15 +12060,40 @@ impl Serialize for GrabPointerReply {
             length_bytes[1],
             length_bytes[2],
             length_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(8);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         u8::from(self.status).serialize_into(bytes);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 24]);
     }
 }
 
@@ -12650,6 +12747,7 @@ impl TryParse for GrabKeyboardReply {
         let (status, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
+        let remaining = remaining.get(24..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -12662,8 +12760,8 @@ impl TryParse for GrabKeyboardReply {
     }
 }
 impl Serialize for GrabKeyboardReply {
-    type Bytes = [u8; 8];
-    fn serialize(&self) -> [u8; 8] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let status_bytes = u8::from(self.status).serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -12677,15 +12775,40 @@ impl Serialize for GrabKeyboardReply {
             length_bytes[1],
             length_bytes[2],
             length_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(8);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         u8::from(self.status).serialize_into(bytes);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 24]);
     }
 }
 
@@ -13484,7 +13607,7 @@ impl TryParse for QueryPointerReply {
         let (win_x, remaining) = i16::try_parse(remaining)?;
         let (win_y, remaining) = i16::try_parse(remaining)?;
         let (mask, remaining) = u16::try_parse(remaining)?;
-        let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
+        let remaining = remaining.get(6..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -13497,8 +13620,8 @@ impl TryParse for QueryPointerReply {
     }
 }
 impl Serialize for QueryPointerReply {
-    type Bytes = [u8; 28];
-    fn serialize(&self) -> [u8; 28] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let same_screen_bytes = self.same_screen.serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -13539,10 +13662,14 @@ impl Serialize for QueryPointerReply {
             mask_bytes[1],
             0,
             0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(28);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         self.same_screen.serialize_into(bytes);
@@ -13555,7 +13682,7 @@ impl Serialize for QueryPointerReply {
         self.win_x.serialize_into(bytes);
         self.win_y.serialize_into(bytes);
         u16::from(self.mask).serialize_into(bytes);
-        bytes.extend_from_slice(&[0; 2]);
+        bytes.extend_from_slice(&[0; 6]);
     }
 }
 
@@ -13845,6 +13972,7 @@ impl TryParse for TranslateCoordinatesReply {
         let (child, remaining) = Window::try_parse(remaining)?;
         let (dst_x, remaining) = i16::try_parse(remaining)?;
         let (dst_y, remaining) = i16::try_parse(remaining)?;
+        let remaining = remaining.get(16..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -13856,8 +13984,8 @@ impl TryParse for TranslateCoordinatesReply {
     }
 }
 impl Serialize for TranslateCoordinatesReply {
-    type Bytes = [u8; 16];
-    fn serialize(&self) -> [u8; 16] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let same_screen_bytes = self.same_screen.serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -13882,10 +14010,26 @@ impl Serialize for TranslateCoordinatesReply {
             dst_x_bytes[1],
             dst_y_bytes[0],
             dst_y_bytes[1],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(16);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         self.same_screen.serialize_into(bytes);
@@ -13894,6 +14038,7 @@ impl Serialize for TranslateCoordinatesReply {
         self.child.serialize_into(bytes);
         self.dst_x.serialize_into(bytes);
         self.dst_y.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 16]);
     }
 }
 
@@ -14279,6 +14424,7 @@ impl TryParse for GetInputFocusReply {
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
         let (focus, remaining) = Window::try_parse(remaining)?;
+        let remaining = remaining.get(20..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -14291,8 +14437,8 @@ impl TryParse for GetInputFocusReply {
     }
 }
 impl Serialize for GetInputFocusReply {
-    type Bytes = [u8; 12];
-    fn serialize(&self) -> [u8; 12] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let revert_to_bytes = u8::from(self.revert_to).serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -14311,16 +14457,37 @@ impl Serialize for GetInputFocusReply {
             focus_bytes[1],
             focus_bytes[2],
             focus_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(12);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         u8::from(self.revert_to).serialize_into(bytes);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
         self.focus.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 20]);
     }
 }
 
@@ -15129,6 +15296,7 @@ impl TryParse for QueryTextExtentsReply {
         let (overall_width, remaining) = i32::try_parse(remaining)?;
         let (overall_left, remaining) = i32::try_parse(remaining)?;
         let (overall_right, remaining) = i32::try_parse(remaining)?;
+        let remaining = remaining.get(4..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -15141,8 +15309,8 @@ impl TryParse for QueryTextExtentsReply {
     }
 }
 impl Serialize for QueryTextExtentsReply {
-    type Bytes = [u8; 28];
-    fn serialize(&self) -> [u8; 28] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let draw_direction_bytes = u8::from(self.draw_direction).serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -15183,10 +15351,14 @@ impl Serialize for QueryTextExtentsReply {
             overall_right_bytes[1],
             overall_right_bytes[2],
             overall_right_bytes[3],
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(28);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         u8::from(self.draw_direction).serialize_into(bytes);
@@ -15199,6 +15371,7 @@ impl Serialize for QueryTextExtentsReply {
         self.overall_width.serialize_into(bytes);
         self.overall_left.serialize_into(bytes);
         self.overall_right.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 4]);
     }
 }
 
@@ -15349,6 +15522,7 @@ impl_debug_if_no_extra_traits!(ListFontsReply, "ListFontsReply");
 impl TryParse for ListFontsReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
+        let value = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -15356,6 +15530,10 @@ impl TryParse for ListFontsReply {
         let (names_len, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(22..).ok_or(ParseError::InsufficientData)?;
         let (names, remaining) = crate::x11_utils::parse_list::<Str>(remaining, names_len.try_to_usize()?)?;
+        // Align offset to multiple of 4
+        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let misalignment = (4 - (offset % 4)) % 4;
+        let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -15384,6 +15562,7 @@ impl Serialize for ListFontsReply {
         names_len.serialize_into(bytes);
         bytes.extend_from_slice(&[0; 22]);
         self.names.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 3][..(4 - (bytes.len() % 4)) % 4]);
     }
 }
 impl ListFontsReply {
@@ -15761,6 +15940,7 @@ impl_debug_if_no_extra_traits!(GetFontPathReply, "GetFontPathReply");
 impl TryParse for GetFontPathReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
+        let value = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let remaining = remaining.get(1..).ok_or(ParseError::InsufficientData)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -15768,6 +15948,10 @@ impl TryParse for GetFontPathReply {
         let (path_len, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(22..).ok_or(ParseError::InsufficientData)?;
         let (path, remaining) = crate::x11_utils::parse_list::<Str>(remaining, path_len.try_to_usize()?)?;
+        // Align offset to multiple of 4
+        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let misalignment = (4 - (offset % 4)) % 4;
+        let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -15796,6 +15980,7 @@ impl Serialize for GetFontPathReply {
         path_len.serialize_into(bytes);
         bytes.extend_from_slice(&[0; 22]);
         self.path.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 3][..(4 - (bytes.len() % 4)) % 4]);
     }
 }
 impl GetFontPathReply {
@@ -19924,6 +20109,7 @@ impl_debug_if_no_extra_traits!(GetImageReply, "GetImageReply");
 impl TryParse for GetImageReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
+        let value = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let (depth, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
@@ -19932,6 +20118,10 @@ impl TryParse for GetImageReply {
         let remaining = remaining.get(20..).ok_or(ParseError::InsufficientData)?;
         let (data, remaining) = crate::x11_utils::parse_u8_list(remaining, u32::from(length).checked_mul(4u32).ok_or(ParseError::InvalidExpression)?.try_to_usize()?)?;
         let data = data.to_vec();
+        // Align offset to multiple of 4
+        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let misalignment = (4 - (offset % 4)) % 4;
+        let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -19961,6 +20151,7 @@ impl Serialize for GetImageReply {
         self.visual.serialize_into(bytes);
         bytes.extend_from_slice(&[0; 20]);
         bytes.extend_from_slice(&self.data);
+        bytes.extend_from_slice(&[0; 3][..(4 - (bytes.len() % 4)) % 4]);
     }
 }
 impl GetImageReply {
@@ -21060,6 +21251,7 @@ impl TryParse for AllocColorReply {
         let (blue, remaining) = u16::try_parse(remaining)?;
         let remaining = remaining.get(2..).ok_or(ParseError::InsufficientData)?;
         let (pixel, remaining) = u32::try_parse(remaining)?;
+        let remaining = remaining.get(12..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -21071,8 +21263,8 @@ impl TryParse for AllocColorReply {
     }
 }
 impl Serialize for AllocColorReply {
-    type Bytes = [u8; 20];
-    fn serialize(&self) -> [u8; 20] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let sequence_bytes = self.sequence.serialize();
         let length_bytes = self.length.serialize();
@@ -21101,10 +21293,22 @@ impl Serialize for AllocColorReply {
             pixel_bytes[1],
             pixel_bytes[2],
             pixel_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(20);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         bytes.extend_from_slice(&[0; 1]);
@@ -21115,6 +21319,7 @@ impl Serialize for AllocColorReply {
         self.blue.serialize_into(bytes);
         bytes.extend_from_slice(&[0; 2]);
         self.pixel.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 12]);
     }
 }
 
@@ -21228,6 +21433,7 @@ impl TryParse for AllocNamedColorReply {
         let (visual_red, remaining) = u16::try_parse(remaining)?;
         let (visual_green, remaining) = u16::try_parse(remaining)?;
         let (visual_blue, remaining) = u16::try_parse(remaining)?;
+        let remaining = remaining.get(8..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -21239,8 +21445,8 @@ impl TryParse for AllocNamedColorReply {
     }
 }
 impl Serialize for AllocNamedColorReply {
-    type Bytes = [u8; 24];
-    fn serialize(&self) -> [u8; 24] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let sequence_bytes = self.sequence.serialize();
         let length_bytes = self.length.serialize();
@@ -21276,10 +21482,18 @@ impl Serialize for AllocNamedColorReply {
             visual_green_bytes[1],
             visual_blue_bytes[0],
             visual_blue_bytes[1],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(24);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         bytes.extend_from_slice(&[0; 1]);
@@ -21292,6 +21506,7 @@ impl Serialize for AllocNamedColorReply {
         self.visual_red.serialize_into(bytes);
         self.visual_green.serialize_into(bytes);
         self.visual_blue.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 8]);
     }
 }
 
@@ -22299,6 +22514,7 @@ impl TryParse for LookupColorReply {
         let (visual_red, remaining) = u16::try_parse(remaining)?;
         let (visual_green, remaining) = u16::try_parse(remaining)?;
         let (visual_blue, remaining) = u16::try_parse(remaining)?;
+        let remaining = remaining.get(12..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -22310,8 +22526,8 @@ impl TryParse for LookupColorReply {
     }
 }
 impl Serialize for LookupColorReply {
-    type Bytes = [u8; 20];
-    fn serialize(&self) -> [u8; 20] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let sequence_bytes = self.sequence.serialize();
         let length_bytes = self.length.serialize();
@@ -22342,10 +22558,22 @@ impl Serialize for LookupColorReply {
             visual_green_bytes[1],
             visual_blue_bytes[0],
             visual_blue_bytes[1],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(20);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         bytes.extend_from_slice(&[0; 1]);
@@ -22357,6 +22585,7 @@ impl Serialize for LookupColorReply {
         self.visual_red.serialize_into(bytes);
         self.visual_green.serialize_into(bytes);
         self.visual_blue.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 12]);
     }
 }
 
@@ -23075,6 +23304,7 @@ impl TryParse for QueryBestSizeReply {
         let (length, remaining) = u32::try_parse(remaining)?;
         let (width, remaining) = u16::try_parse(remaining)?;
         let (height, remaining) = u16::try_parse(remaining)?;
+        let remaining = remaining.get(20..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -23086,8 +23316,8 @@ impl TryParse for QueryBestSizeReply {
     }
 }
 impl Serialize for QueryBestSizeReply {
-    type Bytes = [u8; 12];
-    fn serialize(&self) -> [u8; 12] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let sequence_bytes = self.sequence.serialize();
         let length_bytes = self.length.serialize();
@@ -23106,10 +23336,30 @@ impl Serialize for QueryBestSizeReply {
             width_bytes[1],
             height_bytes[0],
             height_bytes[1],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(12);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         bytes.extend_from_slice(&[0; 1]);
@@ -23117,6 +23367,7 @@ impl Serialize for QueryBestSizeReply {
         self.length.serialize_into(bytes);
         self.width.serialize_into(bytes);
         self.height.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 20]);
     }
 }
 
@@ -23242,6 +23493,7 @@ impl TryParse for QueryExtensionReply {
         let (major_opcode, remaining) = u8::try_parse(remaining)?;
         let (first_event, remaining) = u8::try_parse(remaining)?;
         let (first_error, remaining) = u8::try_parse(remaining)?;
+        let remaining = remaining.get(20..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -23253,8 +23505,8 @@ impl TryParse for QueryExtensionReply {
     }
 }
 impl Serialize for QueryExtensionReply {
-    type Bytes = [u8; 12];
-    fn serialize(&self) -> [u8; 12] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let sequence_bytes = self.sequence.serialize();
         let length_bytes = self.length.serialize();
@@ -23275,10 +23527,30 @@ impl Serialize for QueryExtensionReply {
             major_opcode_bytes[0],
             first_event_bytes[0],
             first_error_bytes[0],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(12);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         bytes.extend_from_slice(&[0; 1]);
@@ -23288,6 +23560,7 @@ impl Serialize for QueryExtensionReply {
         self.major_opcode.serialize_into(bytes);
         self.first_event.serialize_into(bytes);
         self.first_error.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 20]);
     }
 }
 
@@ -23354,12 +23627,17 @@ impl_debug_if_no_extra_traits!(ListExtensionsReply, "ListExtensionsReply");
 impl TryParse for ListExtensionsReply {
     fn try_parse(initial_value: &[u8]) -> Result<(Self, &[u8]), ParseError> {
         let remaining = initial_value;
+        let value = remaining;
         let (response_type, remaining) = u8::try_parse(remaining)?;
         let (names_len, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
         let remaining = remaining.get(24..).ok_or(ParseError::InsufficientData)?;
         let (names, remaining) = crate::x11_utils::parse_list::<Str>(remaining, names_len.try_to_usize()?)?;
+        // Align offset to multiple of 4
+        let offset = remaining.as_ptr() as usize - value.as_ptr() as usize;
+        let misalignment = (4 - (offset % 4)) % 4;
+        let remaining = remaining.get(misalignment..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -23387,6 +23665,7 @@ impl Serialize for ListExtensionsReply {
         self.length.serialize_into(bytes);
         bytes.extend_from_slice(&[0; 24]);
         self.names.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 3][..(4 - (bytes.len() % 4)) % 4]);
     }
 }
 impl ListExtensionsReply {
@@ -25937,6 +26216,7 @@ impl TryParse for SetPointerMappingReply {
         let (status, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
+        let remaining = remaining.get(24..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -25949,8 +26229,8 @@ impl TryParse for SetPointerMappingReply {
     }
 }
 impl Serialize for SetPointerMappingReply {
-    type Bytes = [u8; 8];
-    fn serialize(&self) -> [u8; 8] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let status_bytes = u8::from(self.status).serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -25964,15 +26244,40 @@ impl Serialize for SetPointerMappingReply {
             length_bytes[1],
             length_bytes[2],
             length_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(8);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         u8::from(self.status).serialize_into(bytes);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 24]);
     }
 }
 
@@ -26245,6 +26550,7 @@ impl TryParse for SetModifierMappingReply {
         let (status, remaining) = u8::try_parse(remaining)?;
         let (sequence, remaining) = u16::try_parse(remaining)?;
         let (length, remaining) = u32::try_parse(remaining)?;
+        let remaining = remaining.get(24..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -26257,8 +26563,8 @@ impl TryParse for SetModifierMappingReply {
     }
 }
 impl Serialize for SetModifierMappingReply {
-    type Bytes = [u8; 8];
-    fn serialize(&self) -> [u8; 8] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let status_bytes = u8::from(self.status).serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -26272,15 +26578,40 @@ impl Serialize for SetModifierMappingReply {
             length_bytes[1],
             length_bytes[2],
             length_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(8);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         u8::from(self.status).serialize_into(bytes);
         self.sequence.serialize_into(bytes);
         self.length.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 24]);
     }
 }
 

@@ -842,6 +842,7 @@ impl TryParse for GetImageReply {
         let (length, remaining) = u32::try_parse(remaining)?;
         let (visual, remaining) = xproto::Visualid::try_parse(remaining)?;
         let (size, remaining) = u32::try_parse(remaining)?;
+        let remaining = remaining.get(16..).ok_or(ParseError::InsufficientData)?;
         if response_type != 1 {
             return Err(ParseError::InvalidValue);
         }
@@ -853,8 +854,8 @@ impl TryParse for GetImageReply {
     }
 }
 impl Serialize for GetImageReply {
-    type Bytes = [u8; 16];
-    fn serialize(&self) -> [u8; 16] {
+    type Bytes = [u8; 32];
+    fn serialize(&self) -> [u8; 32] {
         let response_type_bytes = &[1];
         let depth_bytes = self.depth.serialize();
         let sequence_bytes = self.sequence.serialize();
@@ -878,10 +879,26 @@ impl Serialize for GetImageReply {
             size_bytes[1],
             size_bytes[2],
             size_bytes[3],
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
         ]
     }
     fn serialize_into(&self, bytes: &mut Vec<u8>) {
-        bytes.reserve(16);
+        bytes.reserve(32);
         let response_type_bytes = &[1];
         bytes.push(response_type_bytes[0]);
         self.depth.serialize_into(bytes);
@@ -889,6 +906,7 @@ impl Serialize for GetImageReply {
         self.length.serialize_into(bytes);
         self.visual.serialize_into(bytes);
         self.size.serialize_into(bytes);
+        bytes.extend_from_slice(&[0; 16]);
     }
 }
 

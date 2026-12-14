@@ -480,6 +480,9 @@ pub const COUNTER_ERROR: u8 = 0;
 /// Opcode for the Alarm error
 pub const ALARM_ERROR: u8 = 1;
 
+/// Opcode for the Fence error
+pub const FENCE_ERROR: u8 = 2;
+
 /// Opcode for the Initialize request
 pub const INITIALIZE_REQUEST: u8 = 0;
 #[derive(Clone, Copy, Default)]

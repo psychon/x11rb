@@ -817,7 +817,8 @@ where
 ///
 ///     // TODO: a reasonable long_length for WM_NAME?
 ///     cookie = xcb_get_property(c, 0, window, property, type, 0, 0);
-///     if ((reply = xcb_get_property_reply(c, cookie, NULL))) {
+///     if ((reply = xcb_get_property_reply(c, cookie, NULL))
+///         && reply->type == XCB_ATOM_STRING) {
 ///         int len = xcb_get_property_value_length(reply);
 ///         if (len == 0) {
 ///             printf("TODO\\n");
@@ -3996,7 +3997,8 @@ pub trait ConnectionExt: RequestConnection {
     ///
     ///     // TODO: a reasonable long_length for WM_NAME?
     ///     cookie = xcb_get_property(c, 0, window, property, type, 0, 0);
-    ///     if ((reply = xcb_get_property_reply(c, cookie, NULL))) {
+    ///     if ((reply = xcb_get_property_reply(c, cookie, NULL))
+    ///         && reply->type == XCB_ATOM_STRING) {
     ///         int len = xcb_get_property_value_length(reply);
     ///         if (len == 0) {
     ///             printf("TODO\\n");
