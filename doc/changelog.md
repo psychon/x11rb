@@ -1,6 +1,7 @@
 # Version 0.14.0 (2026-07-16)
 
 New features:
+* Make the `cookie` module in `x11rb-async` public, matching `x11rb`.
 * Allow building with libloading 0.9.
 
 Fixes:

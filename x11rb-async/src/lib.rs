@@ -84,7 +84,7 @@ pub use x11rb_protocol::SequenceNumber;
 
 // -- Private Modules --
 
-mod cookie;
+pub mod cookie;
 
 pub use cookie::{Cookie, CookieWithFds, VoidCookie};
 

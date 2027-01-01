@@ -100,16 +100,6 @@ fn cursor_shape_to_id(name: &str) -> Option<u16> {
         .map(|&(_, id)| id)
 }
 
-#[cfg(test)]
-mod test_cursor_shape_to_id {
-    use super::cursor_shape_to_id;
-
-    #[test]
-    fn test_cursor_shape_to_id() {
-        assert_eq!(cursor_shape_to_id("heart"), Some(31));
-    }
-}
-
 /// The result of finding a cursor
 #[derive(Debug)]
 pub(crate) enum Cursor {
@@ -133,4 +123,14 @@ pub(crate) fn find_cursor(theme: &str, name: &str) -> Option<Cursor> {
         }
     }
     None
+}
+
+#[cfg(test)]
+mod test_cursor_shape_to_id {
+    use super::cursor_shape_to_id;
+
+    #[test]
+    fn test_cursor_shape_to_id() {
+        assert_eq!(cursor_shape_to_id("heart"), Some(31));
+    }
 }
